@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مختبر التحقيق البرمجي</title>
+<style>
+/* VOICE: لعبة تحقيق بنمط البكسل لطالبات الصف الثاني المتوسط
+   IDEA: كل درس من وحدة البرمجة مع بايثون «قضية» تحلّها المحققة بالأسئلة والمختبر
+   COLOUR: كحلي ليلي للمختبر، لوح فلين للقضايا، مجلدات بلون الورق، كهرماني للتمييز */
+:root{--bg:#1f2a44;--bg2:#2b3a5e;--card:#fffaf0;--ink:#1d1b26;--mute:#4a4560;--px:#14182b;--gold:#ffc53d;--amber:#ff9f1c;--green:#2fae66;--gd:#1d7a45;--red:#e5484d;--rd:#a01e24;--blue:#3b82f6;--teal:#14b8a6;--violet:#8b5cf6;--cork:#c49a63;--manila:#f6dc9a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;font-family:'Segoe UI',Tahoma,Geneva,Verdana,Arial,sans-serif}
+html,body{margin:0;min-height:100vh;color:var(--ink);overflow-x:clip}
+body{display:flex;flex-direction:column;background:var(--bg);background-image:linear-gradient(0deg,rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:24px 24px,24px 24px}
+.px-panel{background:var(--card);border:4px solid var(--px);border-radius:8px;box-shadow:inset -4px -4px 0 rgba(0,0,0,.08),inset 4px 4px 0 rgba(255,255,255,.85),0 6px 0 var(--px)}
+.px-btn{border:3px solid var(--px);border-radius:7px;box-shadow:inset -3px -3px 0 rgba(0,0,0,.18),inset 3px 3px 0 rgba(255,255,255,.45),0 4px 0 var(--px);font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 14px;min-height:42px;font-size:.95rem;color:var(--ink);background:#fff;transition:transform .08s}
+.px-btn:hover:not(:disabled){filter:brightness(1.05);transform:translateY(-1px)}
+.px-btn:active:not(:disabled){transform:translateY(3px);box-shadow:inset -2px -2px 0 rgba(0,0,0,.18),0 1px 0 var(--px)}
+.px-btn:disabled{opacity:.72;cursor:default}
+.px-btn.on{background:var(--gold)}
+.px-btn:focus-visible,input:focus-visible,select:focus-visible,.case:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* الشريط العلوي */
+.hud{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 16px;background:#11172b;border-bottom:4px solid #000;color:#fff}
+.brand{font-weight:900;font-size:1.2rem;display:flex;align-items:center;gap:8px;color:var(--gold)}
+.brand small{color:#cbd5e1;font-weight:700;font-size:.78rem}
+.pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-inline-start:auto}
+.pill{background:#263354;border:2px solid #000;border-radius:6px;padding:4px 9px;font-weight:800;font-size:.85rem;display:inline-flex;align-items:center;gap:5px;color:#fff}
+.pill b{color:var(--gold)}
+button.pill{cursor:pointer}
+.pbar{width:80px;height:10px;background:#0b1020;border:2px solid #000;border-radius:3px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--gold);width:0;transition:width .4s}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts .px-btn{min-height:38px;padding:4px 11px;font-size:.85rem}
+
+/* لوح القضايا */
+.wrap{width:min(1240px,100%);margin:0 auto;padding:16px}
+.boardw{background:var(--cork);background-image:radial-gradient(rgba(0,0,0,.09) 1px,transparent 1.5px),radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.5px);background-size:9px 9px,13px 13px;background-position:0 0,5px 7px;border:6px solid #5b3a1e;box-shadow:inset 0 0 0 4px #8a5a2b,0 8px 0 #000;border-radius:6px;padding:14px;position:relative}
+.wings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.wing{display:flex;flex-direction:column;gap:10px}
+.wsign{background:var(--px);color:#fff;border-radius:6px;padding:7px 12px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.wsign b{color:var(--gold);font-size:1.02rem}.wsign span{font-size:.82rem;font-weight:700;color:#cbd5e1}
+.wing.locked .cases{filter:grayscale(.85) brightness(.85)}
+.cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.case{position:relative;text-align:right;cursor:pointer;background:var(--manila);border:3px solid var(--px);border-radius:3px 10px 4px 4px;padding:18px 10px 10px;box-shadow:0 5px 0 var(--px),inset 0 -5px 0 rgba(0,0,0,.08);font-weight:800;display:flex;flex-direction:column;gap:3px;min-height:118px;color:var(--ink);transition:transform .12s}
+.case::before{content:'';position:absolute;top:-12px;inset-inline-start:-3px;width:46%;height:12px;background:var(--manila);border:3px solid var(--px);border-bottom:0;border-radius:6px 6px 0 0}
+.case::after{content:'';position:absolute;top:5px;left:50%;width:14px;height:14px;border-radius:50%;background:var(--red);border:2px solid var(--px);transform:translateX(-50%);box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.case:nth-child(2n){transform:rotate(1deg)}.case:nth-child(2n+1){transform:rotate(-1deg)}
+.case:hover{transform:rotate(0) translateY(-3px)}
+.case.on{background:#ffe9a8;box-shadow:0 5px 0 var(--px),0 0 0 4px var(--gold)}
+.case .no{font-size:.75rem;color:var(--mute)}
+.case .ce{font-size:1.6rem;line-height:1}
+.case .cn{font-size:1rem;line-height:1.3}
+.case .cl{font-size:.76rem;color:var(--mute);font-weight:700;line-height:1.35}
+.stamp{position:absolute;bottom:8px;left:8px;border:3px solid var(--gd);color:var(--gd);border-radius:5px;padding:1px 7px;font-size:.78rem;font-weight:900;transform:rotate(-9deg);background:rgba(255,255,255,.55)}
+.case.lock{cursor:not-allowed;filter:grayscale(.75) brightness(.9)}
+@media(max-width:768px){.stamp{bottom:6px;left:6px;font-size:.7rem}}
+.case.lock .stamp{border-color:var(--rd);color:var(--rd)}
+
+/* منطقة اللعب */
+.play{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.side{display:flex;flex-direction:column;gap:14px;position:sticky;top:76px}
+.masc{padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;background:#fdf6e3}
+.badge{background:var(--px);color:var(--gold);font-weight:900;font-size:.78rem;border-radius:5px;padding:2px 10px}
+.mon{width:110px;height:110px}.mon svg{width:100%;height:100%}
+.mon.yay{animation:hop .5s}.mon.oh{animation:shake .45s}
+@keyframes hop{40%{transform:translateY(-12px)}}@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.bub{background:#fff;border:3px solid var(--px);border-radius:8px;padding:8px 10px;font-weight:700;font-size:.9rem;line-height:1.6;text-align:center;width:100%}
+.quiz{padding:18px;min-height:360px}
+.qtop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px}
+.stp{background:var(--px);color:#fff;border-radius:6px;padding:4px 12px;font-weight:900}
+.qb{background:var(--gold);border:2px solid var(--px);border-radius:6px;padding:3px 10px;font-weight:800;font-size:.85rem}
+.dots{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}.dots i{width:16px;height:16px;border:2px solid var(--px);border-radius:3px;background:#e7e2d3}
+.dots i.ok{background:var(--green)}.dots i.no{background:var(--red)}.dots i.now{background:var(--gold)}
+.bag{background:#efe7d2;border:2px dashed var(--mute);border-radius:6px;padding:6px 10px;font-weight:800;font-size:.88rem;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.bag i{font-weight:600;color:var(--mute)}.bag span.new{animation:pop .5s}@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.4)}}
+.qtype{display:inline-block;background:var(--teal);color:#fff;border-radius:5px;padding:2px 10px;font-weight:800;font-size:.8rem}
+.qt{font-size:1.15rem;font-weight:800;line-height:1.7;margin:8px 0}
+pre.code{direction:ltr;text-align:left;unicode-bidi:plaintext;background:#151a2e;color:#e6edf3;border:3px solid var(--px);border-radius:7px;padding:12px 14px;margin:8px 0 12px;font-family:Consolas,'Courier New',monospace;font-size:.98rem;line-height:1.7;overflow-x:auto;white-space:pre;box-shadow:0 4px 0 var(--px)}
+pre.code .ln{display:block;unicode-bidi:plaintext;border-radius:3px;padding:0 4px}
+pre.code,pre.code *,.cd,.outp,.outp *,.mval,.och.cd,.ost .cd,.ch .tx.cd,.lin,.pat{font-family:Consolas,'DejaVu Sans Mono','Liberation Mono','Courier New',monospace!important}
+pre.code .s,pre.code .ar,.ar,.ch .tx.cd .ar,.och.cd .ar,.ost .cd .ar,.rpc .ar,.ic .ar,.outp:not(.pat),.outp:not(.pat) *{font-family:Tahoma,'Segoe UI',Arial,sans-serif!important}
+@media(max-width:600px){.mach{flex-direction:column}.ma{transform:rotate(-90deg)}}
+.k{color:#ff7ab6;font-weight:700}.s{color:#9be28c}.n{color:#ffcf6b}.c{color:#8b95b5;font-style:italic}.f{color:#7cc4ff}
+pre.code .ln.hit{background:rgba(47,174,102,.32);box-shadow:inset 4px 0 0 var(--green)}
+pre.code .ln.chk{background:rgba(255,197,61,.22);box-shadow:inset 4px 0 0 var(--gold)}
+pre.code .ln.skip{opacity:.42}
+.ic{font-family:Consolas,'Courier New',monospace;font-weight:700}
+.bugc{padding:8px}.bl{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:3px 8px;border-radius:4px;white-space:pre;unicode-bidi:plaintext;min-height:30px}.bl:hover:not(:disabled){background:rgba(255,197,61,.18)}.bl:disabled{cursor:default}.lno{display:inline-block;width:1.6em;color:#8b95b5;margin-right:10px;user-select:none}.bl.ok{background:rgba(47,174,102,.45)}.bl.no{background:rgba(229,72,77,.5)}
+.chs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ch{justify-content:flex-start;text-align:right;line-height:1.5;padding:9px 12px;min-height:54px}
+.ch .key{flex:none;width:28px;height:28px;border-radius:5px;background:var(--px);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem}
+.ch .tx{unicode-bidi:plaintext}
+.ch .tx.cd,.och.cd,.ost .cd{font-family:Consolas,'Courier New',monospace;direction:ltr;unicode-bidi:plaintext;white-space:pre}
+.ch.ok{background:#c9f2d7;border-color:var(--gd)}.ch.no{background:#ffd5d7;border-color:var(--rd)}
+.chs.tf{grid-template-columns:repeat(2,minmax(0,220px));justify-content:center}
+.tfb{font-size:1.1rem;min-height:60px}.tfb.t{background:#e9fbef}.tfb.f{background:#fff0f0}.tfi{font-size:1.3rem}
+.ordw{display:flex;flex-direction:column;gap:10px}
+.ordp{display:flex;flex-wrap:wrap;gap:8px}
+.och{background:#fff;text-align:right;line-height:1.5}.och.used{opacity:.35}
+.ordl{display:flex;flex-direction:column;gap:6px;background:#efe7d2;border:2px dashed var(--mute);border-radius:6px;padding:8px;min-height:50px}
+.ost{display:flex;gap:8px;align-items:center;background:#fff;border:2px solid var(--px);border-radius:5px;padding:5px 8px;font-weight:700}
+.ost b{flex:none;width:24px;height:24px;border-radius:4px;background:var(--px);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.ost.ok{background:#c9f2d7}.ost.no{background:#ffd5d7}.oh{color:var(--mute);font-weight:700}
+.fb{margin-top:12px;border:3px solid var(--px);border-radius:7px;padding:10px 12px;font-weight:700;line-height:1.7}
+.fb.ok{background:#dff7e7}.fb.no{background:#ffe6e7}
+.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:14px}
+.intro{line-height:1.8;font-weight:700}
+.prevc{opacity:.95}
+
+/* لوحة المحققات */
+.nboard{margin-top:16px;padding:14px}
+.nboard h2{margin:0 0 4px;font-size:1.1rem}
+.blist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.bitem{display:inline-flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--px);border-radius:6px;padding:4px 10px;font-weight:800;font-size:.9rem}
+.bitem small{background:var(--px);color:#fff;border-radius:4px;padding:0 6px;font-size:.75rem}
+.bitem em{font-style:normal;font-size:.72rem;color:var(--mute);font-weight:800}.bitem.r2{background:#e0f2fe}.bitem.r3{background:#ede9fe}.bitem.r4{background:#fff1b8;border-color:#a16207}.bitem.me{outline:3px solid var(--blue)}
+.bsums{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bsum{border:2px solid var(--px);border-radius:6px;padding:2px 9px;font-weight:800;font-size:.82rem;background:#fff}.bsum.r2{background:#e0f2fe}.bsum.r3{background:#ede9fe}.bsum.r4{background:#fff1b8}
+.bempty{color:var(--mute);font-weight:700}
+
+/* النوافذ */
+.back{position:fixed;inset:0;z-index:50;background:rgba(10,14,28,.72);display:none;align-items:flex-start;justify-content:center;padding:20px 12px;overflow-y:auto}
+.back.open{display:flex}
+.sheet{width:min(860px,100%);padding:18px;margin:auto 0}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.mh h3{margin:0;font-size:1.2rem}
+.x{min-height:38px;width:42px;padding:0}
+.nf{width:100%;font-size:1.05rem;padding:10px 12px;border:3px solid var(--px);border-radius:7px;font-weight:700;text-align:center;background:#fff}
+.tabs2{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.card-p{line-height:1.9;font-weight:600}.card-p li{margin-bottom:4px}
+.hub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hub .px-btn{flex-direction:column;align-items:flex-start;text-align:right;min-height:64px}.hub small{color:var(--mute);font-weight:700}
+.gate{background:var(--px);color:var(--gold);border-radius:6px;padding:10px;font-weight:900;margin-bottom:10px}
+
+/* المختبرات */
+.lab{display:flex;flex-direction:column;gap:12px}
+.lrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lrow label{font-weight:800}
+.lin{width:90px;padding:7px 8px;border:3px solid var(--px);border-radius:6px;font-weight:800;font-size:1rem;text-align:center;direction:ltr}
+.lsel{padding:7px 8px;border:3px solid var(--px);border-radius:6px;font-weight:800;font-size:.95rem;background:#fff}
+.lgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.outp{background:#0b1020;color:#e6edf3;border:3px solid var(--px);border-radius:7px;padding:10px 12px;min-height:70px;font-family:Consolas,'Courier New',monospace;white-space:pre-wrap;line-height:1.7;direction:ltr;text-align:left;unicode-bidi:plaintext}
+.outp .ol{display:block;unicode-bidi:plaintext}
+.outp .er{color:#ff8a8f}
+.outh{font-weight:900;font-size:.85rem;margin-bottom:4px}
+.note{font-weight:800;line-height:1.7;min-height:1.6em}
+table.tt{border-collapse:collapse;width:100%;background:#fff;font-weight:800}
+table.tt th,table.tt td{border:2px solid var(--px);padding:6px 8px;text-align:center}
+table.tt td.cd{font-family:Consolas,monospace;direction:ltr}
+.T{color:var(--gd)}.F{color:var(--rd)}
+.tog{min-width:92px}
+.mach{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-weight:900}
+.mbox{background:var(--violet);color:#fff;border:3px solid var(--px);border-radius:8px;padding:14px 18px;box-shadow:0 4px 0 var(--px);text-align:center;min-width:140px}
+.mval{background:#fff;border:3px solid var(--px);border-radius:8px;padding:10px 14px;min-width:70px;text-align:center;direction:ltr;font-family:Consolas,monospace}
+.xl{border-collapse:collapse;background:#fff;font-size:.85rem;width:100%;direction:ltr}
+.xl th,.xl td{border:1px solid #9aa3b5;padding:4px 6px;text-align:center}
+.xl th{background:#e2e8f0}.xl td.rh{background:#e2e8f0;font-weight:800}
+.xl td.hl{background:#ffe08a;outline:2px solid var(--amber)}
+.xlw{overflow-x:auto;border:3px solid var(--px);border-radius:6px}
+.pat{font-family:Consolas,monospace;direction:ltr;text-align:left;white-space:pre;font-size:1.1rem;line-height:1.5}
+
+/* الشهادة */
+.cert{position:relative;background:#fffdf5;border:6px double #b8860b;border-radius:10px;padding:22px 20px 18px;text-align:center;line-height:1.6;overflow:hidden}
+.cert h2{margin:4px 0;font-size:1.35rem}
+.cert.c0{border-color:#0f766e;background:#f0fdfa}.cert.c1{border-color:#6d28d9;background:#f5f3ff}.cert.grand{border-color:#b8860b;background:#fffbea}
+.cert .cn{font-size:1.7rem;font-weight:900;color:#14182b;border-bottom:3px dashed #b8860b;display:inline-block;padding:0 16px;margin:4px 0}
+.cert .cm{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px 0}
+.cert .cm div{background:#fff;border:2px solid var(--px);border-radius:6px;padding:5px 12px;display:flex;flex-direction:column}
+.cert .cm span{font-size:.78rem;color:var(--mute);font-weight:700}
+.cc{font-weight:900;margin-top:6px}
+.wm{direction:ltr;display:grid;grid-template-columns:repeat(48,minmax(0,1fr));width:86%;margin:0 auto;pointer-events:none;justify-content:center}.wm i{display:block;height:12px}
+.party{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.party span{position:absolute;top:-40px;font-size:1.8rem;animation:fall 2.4s ease-in forwards}@keyframes fall{to{transform:translateY(110vh) rotate(300deg)}}
+
+
+/* ===== هوية التحقيق ===== */
+.tape{position:relative;z-index:19;height:34px;background:#ffd400;border-block:4px solid #000;overflow:hidden;box-shadow:0 4px 0 rgba(0,0,0,.35);transform:rotate(-.6deg);margin:2px -10px 0}
+.tape::before,.tape::after{content:'';position:absolute;inset-inline:0;height:6px;background:repeating-linear-gradient(-45deg,#000 0 10px,#ffd400 10px 20px)}.tape::before{top:0}.tape::after{bottom:0}
+.tape span{position:absolute;inset:6px 0;display:flex;align-items:center;white-space:nowrap;font-weight:900;font-size:.82rem;letter-spacing:.5px;color:#000;animation:tape 40s linear infinite}
+@keyframes tape{from{transform:translateX(0)}to{transform:translateX(50%)}}
+.btitle{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 12px}
+.btitle h1{margin:0;background:#f4efe1;border:3px solid var(--px);border-radius:4px;padding:4px 14px;font-size:1.05rem;box-shadow:0 4px 0 var(--px);transform:rotate(-1deg)}
+.secret{border:3px solid var(--rd);color:var(--rd);font-weight:900;padding:2px 10px;border-radius:4px;transform:rotate(4deg);background:rgba(255,255,255,.6);font-size:.85rem;letter-spacing:1px}
+.boardw{position:relative}
+#strings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}
+.case{z-index:2}.case::after{z-index:4}
+.case{padding-bottom:34px}
+.case .fid{font-family:Consolas,'Courier New',monospace;font-size:.72rem;color:#6b5b3a;letter-spacing:1px}
+.case .fp{position:absolute;bottom:6px;inset-inline-end:8px;width:44px;height:44px;opacity:.13;pointer-events:none}
+.stamp{font-family:inherit}
+.stamp.inv{border-color:#b45309;color:#b45309}
+.clip{position:absolute;top:-14px;inset-inline-end:16px;width:12px;height:30px;border:3px solid #6b7280;border-radius:8px;border-bottom-color:transparent;z-index:5}
+/* تقرير التحقيق */
+.quiz{position:relative;background:#fffdf6;background-image:repeating-linear-gradient(0deg,transparent 0 31px,rgba(59,130,246,.10) 31px 32px);padding-top:30px}
+.quiz::before{content:'تقرير التحقيق';position:absolute;top:-4px;inset-inline-start:18px;background:var(--px);color:var(--gold);font-weight:900;font-size:.8rem;padding:3px 14px;border-radius:0 0 6px 6px;letter-spacing:.5px}
+.quiz::after{content:'';position:absolute;top:0;bottom:0;inset-inline-start:10px;width:2px;background:rgba(229,72,77,.35)}
+.bag{background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(226,232,240,.55));border:2px solid #94a3b8;border-top:10px solid var(--red);border-radius:4px 4px 10px 10px;position:relative;padding-top:8px}
+.bag::before{content:'حِرز';position:absolute;top:-10px;inset-inline-end:10px;font-size:.62rem;line-height:10px;color:#fff;font-weight:900;letter-spacing:1px}
+.vst{display:inline-block;border:3px solid currentColor;border-radius:5px;padding:0 10px;font-weight:900;transform:rotate(-6deg);margin-inline-end:8px;animation:thump .35s ease-out;background:rgba(255,255,255,.6)}
+.fb.ok .vst{color:var(--gd)}.fb.no .vst{color:var(--rd)}
+@keyframes thump{0%{transform:scale(2.2) rotate(-6deg);opacity:0}70%{transform:scale(.92) rotate(-6deg);opacity:1}100%{transform:scale(1) rotate(-6deg)}}
+.pxi{display:inline-block;vertical-align:middle;image-rendering:pixelated}
+.case .ce .pxi{filter:drop-shadow(2px 2px 0 rgba(0,0,0,.25))}
+.stars{font-size:2rem;letter-spacing:4px;color:#d6d3c4;line-height:1}.stars .on{color:var(--gold);text-shadow:0 2px 0 var(--px);animation:thump .4s ease-out}
+.rpt{margin-top:14px;background:#fff;border:3px solid var(--px);border-radius:8px;padding:12px 14px;text-align:right;box-shadow:0 4px 0 var(--px)}
+.rph{display:flex;gap:10px;align-items:flex-start}.rph p{margin:4px 0 0;font-weight:700;line-height:1.7}
+.rpm{margin-top:10px;background:#fff5f5;border:2px dashed var(--rd);border-radius:6px;padding:8px 10px}.rpm ol{margin:6px 0 0;padding-inline-start:22px}.rpm li{margin-bottom:6px;line-height:1.6;font-weight:600}.rpm li span{display:block}
+.rpc{display:inline-block;font-family:Consolas,'Courier New',monospace;font-size:.82rem;background:#151a2e;color:#e6edf3;border-radius:4px;padding:1px 8px;margin:2px 0;unicode-bidi:plaintext}
+.rpa{color:var(--gd);font-weight:800}
+.rpt-tip{margin:10px 0 0;background:#fff7d6;border-radius:6px;padding:6px 10px;font-weight:700;line-height:1.7}
+.rpb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.qrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.hintb{min-height:36px;padding:3px 10px;font-size:.82rem;background:#fff7d6}.hintb small{font-weight:700;color:var(--mute)}
+.hbox{margin:10px 0;background:#fff7d6;border:2px dashed var(--amber);border-radius:6px;padding:7px 10px;font-weight:800;line-height:1.7}
+.ch.gone{opacity:.28;text-decoration:line-through}.bl.dim{opacity:.3}
+.closed{font-size:1.5rem;font-weight:900;color:var(--rd);border:5px double var(--rd);border-radius:8px;padding:4px 18px;transform:rotate(-7deg);animation:thump .45s ease-out;background:rgba(255,255,255,.7)}
+/* شارة المحققة */
+.badgecard{display:flex;gap:12px;align-items:center;text-align:right;background:#f4efe1;border:3px solid var(--px);border-radius:10px;padding:10px;margin-bottom:12px;box-shadow:0 4px 0 var(--px)}
+.badgecard .ph{flex:none;width:70px;height:84px;background:#cbd5e1;border:3px solid var(--px);border-radius:6px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.badgecard b{display:block;font-size:1rem}.badgecard small{color:var(--mute);font-weight:700}
+.badgecard .no2{font-family:Consolas,monospace;letter-spacing:2px;color:#6b5b3a}
+.seal{position:absolute;bottom:44px;left:16px;width:86px;height:86px;border-radius:50%;border:3px double currentColor;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:.62rem;line-height:1.3;transform:rotate(-14deg);opacity:.75;color:#a01e24}
+.cert.c0 .seal{color:#0f766e}.cert.c1 .seal{color:#6d28d9}.cert.grand .seal{color:#a16207}
+.nboard{background:#f4efe1}
+@media(max-width:768px){.tape{height:30px}.tape span{font-size:.72rem}.seal{position:static;width:70px;height:70px;font-size:.52rem;margin:8px auto 0}.quiz::after{display:none}}
+@media(max-width:900px){.play{grid-template-columns:minmax(0,1fr)}.side{position:static;flex-direction:row}.masc{flex-direction:row;flex:1}.mon{width:76px;height:76px;flex:none}}
+@media(max-width:768px){
+.hud{position:static;padding:6px 10px;gap:6px}.brand{font-size:1rem}.brand small{display:none}.pill{font-size:.75rem;padding:3px 6px}.pbar{width:50px}
+.wings{grid-template-columns:minmax(0,1fr)}.wrap{padding:10px}
+.chs,.lgrid,.hub{grid-template-columns:minmax(0,1fr)}
+.case{min-height:104px}.qt{font-size:1.05rem}pre.code{font-size:.86rem}
+}
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">🔍 مختبر التحقيق البرمجي <small>الوحدة الثالثة: البرمجة مع بايثون</small></div>
+  <div class="pills">
+    <button class="pill" id="hWho" title="تغيير المحققة">🕵️‍♀️ <b id="hName">—</b></button>
+    <span class="pill">📁 القضايا <b id="hSt" dir="ltr">0 / 8</b></span>
+    <span class="pill">🔎 الأدلة <b id="hPts" dir="ltr">0 / 108</b><span class="pbar"><i id="hBar"></i></span></span>
+    <span class="pill hide" id="hSync">☁️ محفوظ</span>
+  </div>
+  <div class="acts">
+    <button class="px-btn" style="background:var(--gold)" data-m="mCert">🏆 الشهادة</button>
+    <button class="px-btn" data-m="mHub">🧪 المختبرات</button>
+    <button class="px-btn" id="fsz">🔠 الخط</button>
+    <button class="px-btn" id="snd" aria-pressed="true">🔊 الصوت</button>
+  </div>
+</header>
+<div class="tape" aria-hidden="true"><span>🔍 منطقة تحقيق · ممنوع الدخول إلا بشارة المحققة · 🔍 منطقة تحقيق · ممنوع الدخول إلا بشارة المحققة · 🔍 منطقة تحقيق · ممنوع الدخول إلا بشارة المحققة · 🔍 منطقة تحقيق · ممنوع الدخول إلا بشارة المحققة · 🔍 منطقة تحقيق · ممنوع الدخول إلا بشارة المحققة · 🔍 منطقة تحقيق · ممنوع الدخول إلا بشارة المحققة · 🔍 منطقة تحقيق · ممنوع الدخول إلا بشارة المحققة · 🔍 منطقة تحقيق · ممنوع الدخول إلا بشارة المحققة · 🔍 منطقة تحقيق · ممنوع الدخول إلا بشارة المحققة · 🔍 منطقة تحقيق · ممنوع الدخول إلا بشارة المحققة · </span></div>
+
+<div class="wrap">
+  <section class="boardw" aria-label="لوح القضايا"><div class="btitle"><h1>🗂️ لوح القضايا</h1><span class="secret">سري للغاية</span></div><svg id="strings" aria-hidden="true"></svg><div class="wings" id="wings"></div></section>
+
+  <main class="play">
+    <aside class="side">
+      <div class="px-panel masc">
+        <span class="badge">المحققة «عدسة»</span>
+        <div class="mon" id="mon" aria-hidden="true"><svg viewBox="0 0 32 32" shape-rendering="crispEdges">
+          <rect x="6" y="3" width="20" height="4" fill="#3b2a1a"/><rect x="3" y="7" width="26" height="3" fill="#3b2a1a"/><rect x="6" y="6" width="20" height="1" fill="#ffc53d"/>
+          <rect x="7" y="10" width="18" height="13" fill="#f2c9a0" stroke="#14182b" stroke-width=".8"/>
+          <rect x="5" y="10" width="3" height="10" fill="#4a2c17"/><rect x="24" y="10" width="3" height="10" fill="#4a2c17"/>
+          <g id="eN"><rect x="11" y="14" width="2" height="3" fill="#14182b"/><rect x="19" y="14" width="2" height="3" fill="#14182b"/><rect x="14" y="19" width="4" height="1" fill="#a33"/></g>
+          <g id="eH" style="display:none"><rect x="10" y="15" width="4" height="1" fill="#14182b"/><rect x="18" y="15" width="4" height="1" fill="#14182b"/><rect x="13" y="18" width="6" height="2" fill="#a33"/><rect x="14" y="20" width="4" height="1" fill="#a33"/></g>
+          <g id="eW" style="display:none"><rect x="11" y="14" width="2" height="2" fill="#14182b"/><rect x="19" y="14" width="2" height="2" fill="#14182b"/><rect x="14" y="20" width="4" height="1" fill="#a33"/><rect x="13" y="19" width="1" height="1" fill="#a33"/><rect x="18" y="19" width="1" height="1" fill="#a33"/></g>
+          <rect x="7" y="23" width="18" height="8" fill="#c8a46a" stroke="#14182b" stroke-width=".8"/><polygon points="12,23 16,28 20,23" fill="#fff"/><rect x="15.4" y="25" width="1.2" height="5" fill="#a01e24"/><rect x="9" y="27" width="2" height="1" fill="#14182b"/><rect x="21" y="27" width="2" height="1" fill="#14182b"/>
+          <circle cx="26" cy="22" r="4" fill="#bfe9ff" stroke="#14182b" stroke-width="1.4"/><rect x="28" y="25" width="2" height="5" fill="#14182b" transform="rotate(-40 29 27)"/>
+          <g id="stars" style="display:none"><rect x="1" y="1" width="2" height="2" fill="#ffc53d"/><rect x="29" y="2" width="2" height="2" fill="#ffc53d"/><rect x="0" y="14" width="2" height="2" fill="#ffc53d"/></g>
+        </svg></div>
+        <div class="bub" id="bub" aria-live="polite"></div>
+      </div>
+    </aside>
+    <section class="px-panel quiz" id="quiz" aria-live="polite"></section>
+  </main>
+
+  <section class="px-panel nboard" id="board" aria-label="لوحة المحققات">
+    <h2>🕵️‍♀️ سجل المحققات <small id="bCount" style="color:var(--mute);font-size:.85rem"></small></h2>
+    <div style="font-size:.85rem;color:var(--mute);font-weight:700">🔎 محققة مبتدئة (1-2) · 🕵️‍♀️ محققة ماهرة (3-5) · ⭐ كبيرة المحققين (6-7) · 🏆 المحققة الخبيرة (8)</div>
+    <div class="bsums" id="bSum"></div>
+    <input id="bFind" class="nf hide" style="max-width:280px;padding:6px 10px;font-size:.9rem;margin-top:8px;text-align:right" placeholder="🔎 ابحثي عن اسمكِ في السجل" aria-label="البحث في سجل المحققات">
+    <div class="blist" id="bList"></div>
+    <button class="px-btn hide" id="bMore" style="margin-top:10px;min-height:36px;font-size:.85rem"></button>
+  </section>
+</div>
+
+<div class="back" id="mName" role="dialog" aria-modal="true" aria-labelledby="tN">
+  <div class="px-panel sheet" style="text-align:center;max-width:540px">
+    <div class="gate">🔍 مرحبًا بكِ في مختبر التحقيق البرمجي 🔍</div>
+    <div class="badgecard"><div class="ph" aria-hidden="true"><svg viewBox="0 0 20 24" width="56" height="68" shape-rendering="crispEdges"><rect x="5" y="2" width="10" height="3" fill="#3b2a1a"/><rect x="3" y="5" width="14" height="2" fill="#3b2a1a"/><rect x="6" y="7" width="8" height="7" fill="#f2c9a0"/><rect x="3" y="15" width="14" height="9" fill="#c8a46a"/><rect x="8" y="9" width="1" height="2" fill="#14182b"/><rect x="11" y="9" width="1" height="2" fill="#14182b"/></svg></div>
+      <div><small>وزارة الأكواد · قسم التحقيق البرمجي</small><b id="tN">شارة محققة: مختبر التحقيق البرمجي</b><span class="no2">ID · PY-08</span></div></div>
+    <p style="line-height:1.8;margin:6px 0 12px">مرحبًا بكِ يا محققة في الوحدة الثالثة من مادة المهارات الرقمية للصف الثاني المتوسط: البرمجة مع بايثون. أمامكِ ثماني قضايا، لكل درس قضية، وكل قضية <b>مقفلة</b> حتى تحلّي القضية التي قبلها. وبعد حلّ القضايا الثماني كلها تحصلين على <b>شهادة المحققة الخبيرة</b> باسمكِ.</p>
+    <p id="nmHint" style="line-height:1.6;margin:0 0 10px;font-size:.9rem;color:var(--mute);font-weight:700">دخلتِ من قبل؟ اكتبي اسمكِ نفسه، وسنكمل من حيث توقفتِ على هذا الجهاز.</p>
+    <div id="nmKnown" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px"></div>
+    <form id="nameForm" autocomplete="off">
+      <label for="nm" style="font-weight:800;display:block;margin-bottom:6px">اكتبي اسمكِ الثلاثي للبدء وإصدار الشهادة:</label>
+      <input id="nm" class="nf" maxlength="30" placeholder="مثال: سارة محمد العتيبي">
+      <div id="pinBox" class="hide" style="margin-top:10px"><label for="pin" style="font-weight:800;display:block;margin-bottom:6px">رقمكِ السري (4 أرقام):</label>
+        <input id="pin" class="nf" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••" style="max-width:160px;letter-spacing:8px">
+        <p style="font-size:.8rem;color:var(--mute);font-weight:700;margin:6px 0 0">أول مرة؟ اختاري أي 4 أرقام واحفظيها، ستحتاجينها كلما رجعتِ من أي جهاز.</p></div>
+      <div id="nmW" style="color:var(--red);font-weight:800;min-height:1.5em;margin:6px 0" role="alert"></div>
+      <button class="px-btn" style="background:var(--green);color:#fff;font-size:1rem;padding:8px 22px" type="submit">🕵️‍♀️ استلمي شارتكِ وادخلي المختبر</button>
+    </form>
+  </div>
+</div>
+
+<div class="back" id="mCard" role="dialog" aria-modal="true" aria-labelledby="tC">
+  <div class="px-panel sheet">
+    <div class="mh"><h3 id="tC">📘 البطاقة الذكية</h3><button class="px-btn x" data-close aria-label="إغلاق">✕</button></div>
+    <div id="cardBody"></div>
+  </div>
+</div>
+
+<div class="back" id="mHub" role="dialog" aria-modal="true" aria-labelledby="tH">
+  <div class="px-panel sheet">
+    <div class="mh"><h3 id="tH">🧪 مختبرات الأدلة</h3><button class="px-btn x" data-close aria-label="إغلاق">✕</button></div>
+    <p style="font-weight:700;margin-top:0">جرّبي الأكواد بنفسكِ قبل التحدي: غيّري القيم وشاهدي أي الأسطر تُنفّذ وما الناتج.</p>
+    <div class="hub" id="hub"></div>
+  </div>
+</div>
+
+<div class="back" id="mLab" role="dialog" aria-modal="true" aria-labelledby="tL">
+  <div class="px-panel sheet" style="width:min(980px,100%)">
+    <div class="mh"><h3 id="tL">🧪 المختبر</h3><button class="px-btn x" data-close aria-label="إغلاق">✕</button></div>
+    <div id="labBody" class="lab"></div>
+  </div>
+</div>
+
+<div class="back" id="mCert" role="dialog" aria-modal="true" aria-labelledby="tT">
+  <div class="px-panel sheet">
+    <div class="mh"><h3 id="tT">🏆 شهادة المحققة الخبيرة</h3><button class="px-btn x" data-close aria-label="إغلاق">✕</button></div>
+        <div id="cLock" style="text-align:center;line-height:1.7"></div>
+    <div id="cBox" class="hide">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-bottom:14px">
+        <label for="cnm" style="font-weight:800">تعديل الاسم:</label>
+        <input id="cnm" class="nf" style="max-width:240px;padding:7px 10px" maxlength="30">
+        <button class="px-btn" style="background:var(--blue);color:#fff" id="saveNm">💾 حفظ</button>
+      </div>
+      <div class="cert" id="cert">
+        <div class="wm" id="wm1" aria-hidden="true"></div>
+        <div style="font-size:1.8rem" id="cMedal">🥈</div>
+        <h2>شهادة إنجاز وتميّز في المهارات الرقمية</h2>
+        <div id="cPart" style="display:inline-block;background:#14182b;color:#ffc53d;border-radius:6px;padding:3px 12px;font-weight:900;margin:2px 0 4px"></div>
+        <p style="margin:4px 0">تُمنح هذه الشهادة للطالبة المتميزة</p>
+        <div class="cn" id="cName"></div>
+        <p style="margin:4px 0" id="cFor"></p>
+        <div class="cm"><div><span>الأدلة (النقاط)</span><b id="cPts"></b></div><div><span>التقدير</span><b id="cGr"></b></div><div><span>التاريخ والوقت</span><b id="cDt"></b></div></div>
+        <div class="cc">إعداد المعلمة: رؤى المطيري</div>
+        <div class="seal" aria-hidden="true">🔍<br>مختبر التحقيق<br>البرمجي<br>مُعتمد</div>
+        <div class="wm" id="wm2" aria-hidden="true" style="margin-top:12px"></div>
+      </div>
+      <p style="text-align:center;color:var(--mute);font-size:.88rem;font-weight:700">لحفظ الشهادة: التقطي صورة للشاشة بدون قص.</p>
+      <div style="text-align:center"><button class="px-btn" id="again">🗑️ ابدئي التحقيق من جديد</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const ST=[{"n": "قضية الرموز الغامضة", "s": "الدرس الأول: المعاملات الشرطية والمعاملات المنطقية في بايثون", "qs": [["ما ناتج المقطع البرمجي؟", "x=5\ny=6\nz=x==y\nprint(z)", ["False", "True", "11", "5"], "المعامل == يقارن القيمتين: 5 لا تساوي 6، إذن الناتج False.", ""], ["معامل or يعيد القيمة True إذا كانت إحدى العبارتين على الأقل صحيحة.", "", ["صح"], "صح، or يكفيه أن تكون إحدى العبارتين صحيحة، أما and فيحتاج أن تكون كلتاهما صحيحة.", "tf"], ["ما ناتج المقطع البرمجي؟", "x=5\ny=6\nn=x>y and (not y==6)\nprint(n)", ["False", "True", "6", "خطأ في المقطع"], "x>y خطأ لأن 5 ليست أكبر من 6، وy==6 صحيحة فـ not تجعلها False، وFalse and False تساوي False.", ""], ["أي معامل يعني «لا يساوي» في بايثون؟", "", ["!=", "==", "<=", "="], "المعامل != يعني لا يساوي، و== يعني يساوي، و<= أصغر من أو يساوي.", ""], ["ما ناتج المقطع البرمجي؟", "x=5\ny=6\nn=x+y!=15\nprint(n)", ["True", "False", "11", "15"], "x+y يساوي 11، و11 لا يساوي 15، إذن العبارة صحيحة والناتج True.", ""], ["ما الفرق بين معامل الإسناد (=) ومعامل المساواة (==)؟", "", ["الإسناد (=) يغيّر قيمة المتغير، والمساواة (==) يقرأ القيمة ويقارنها فقط", "لا فرق بينهما، ويمكن استخدام أي منهما مكان الآخر", "المساواة (==) يغيّر قيمة المتغير، والإسناد (=) يقارن فقط", "الإسناد (=) يُستخدم مع الأرقام فقط، والمساواة (==) مع النصوص فقط"], "من الأخطاء الشائعة الخلط بينهما: = يسند قيمة للمتغير، و== يقارن ويعيد True أو False.", ""], ["معامل and يعيد القيمة True عندما:", "", ["تكون كلتا العبارتين صحيحة", "تكون إحدى العبارتين على الأقل صحيحة", "تكون كلتا العبارتين خطأ", "تكون العبارة الأولى خطأ فقط"], "and يعيد True إذا كانت كلتا العبارتين صحيحة، أما or فيكفيه أن تكون إحداهما صحيحة.", ""], ["ما ناتج المقطع البرمجي؟", "x=True\ny=False\nm=(x or y) and (not False)\nprint(m)", ["True", "False", "None", "خطأ في المقطع"], "(True or False) تساوي True، وnot False تساوي True، وTrue and True تساوي True.", ""], ["إلى أي فئة من المعاملات ينتمي المعامل +=؟", "", ["معاملات الإسناد", "المعاملات الرياضية", "المعاملات الشرطية", "المعاملات المنطقية"], "معاملات الإسناد (= و+= و-= و*= و/=) تُستخدم لإسناد قيم للمتغيرات.", ""], ["ما ناتج المقطع البرمجي؟", "a=2\nb=5\nz=not(a>0 or b<0)\nprint(z)", ["False", "True", "7", "None"], "a>0 صحيحة، إذن (a>0 or b<0) تساوي True، وnot تعكسها إلى False.", ""], ["أرادت سارة أن تطبع «متساويان» إذا كانت x تساوي y. اضغطي على السطر الذي فيه الخطأ:", "x=5\ny=5\nif x=y:\n    print(\"متساويان\")", ["3"], "الخطأ في السطر 3: استخدمنا معامل الإسناد = بدل معامل المساواة ==، والصحيح: if x==y:", "bug"], ["أرادت ريم أن يطبع المقطع True إذا كانت إحدى العبارتين على الأقل صحيحة، لكنه طبع False. ما التصحيح؟", "a=True\nb=False\nprint(a and b)", ["نستبدل and بـ or", "نستبدل and بـ not", "نستبدل print بـ input", "نحذف القوسين من print"], "and يحتاج أن تكون العبارتان صحيحتين، أما or فيكفيه أن تكون إحداهما صحيحة: print(a or b) تطبع True.", ""]]}, {"n": "قضية البوابة السرية", "s": "الدرس الثاني: الجمل الشرطية في بايثون", "qs": [["ما أنواع الجمل الشرطية في بايثون؟", "", ["if البسيطة، وif...else، وif...elif", "for، وwhile، وbreak", "print، وinput، وint", "def، وreturn، وglobal"], "لاتخاذ القرارات نستخدم الجملة الشرطية if، ولها ثلاثة أنواع: if البسيطة، وif...else، وif...elif.", ""], ["ما الذي يجب أن يأتي في نهاية سطر الشرط مباشرة؟", "if grade>=10", ["النقطتان :", "الفاصلة المنقوطة ;", "القوسان ()", "علامة المساواة ="], "النقطتان (:) اللتان تليان الشرط ضروريتان، مثل: if grade>=10:", ""], ["ما ناتج المقطع البرمجي؟", "grade=17\nif grade>=10:\n    print(\"ناجح\")", ["ناجح", "لا يُطبع شيء", "17", "خطأ في المقطع"], "17 أكبر من أو تساوي 10، إذن تحقق الشرط ونُفّذت العبارة: ناجح.", ""], ["ماذا يحدث إذا لم نترك مسافة بادئة قبل العبارة التي تتبع if؟", "grade=int(input(\"اكتب الدرجة\"))\nif grade>=10:\nprint(\"ناجح\")", ["تظهر رسالة خطأ IndentationError", "يُنفّذ المقطع بشكل طبيعي دون أي مشكلة", "تُطبع كلمة ناجح دائمًا مهما كانت الدرجة", "يتجاهل البرنامج جملة if ويكمل"], "المسافة البادئة في بايثون مهمة جدًا، وبدونها تظهر رسالة الخطأ: IndentationError: expected an indented block.", ""], ["ما ناتج المقطع البرمجي؟", "grade=12\nif grade>=15:\n    print(\"ممتاز\")\nprint(\"استمر في تطوير مهاراتك\")", ["استمر في تطوير مهاراتك", "ممتاز", "ممتاز ثم استمر في تطوير مهاراتك", "لا يُطبع شيء"], "الشرط لم يتحقق فلم تُطبع «ممتاز»، أما السطر الأخير فليس فيه مسافة بادئة، فلا ينتمي إلى if ويُنفّذ دائمًا.", ""], ["إذا لم يتحقق شرط if البسيطة، فلن تُنفّذ العبارات التي تتبعها بمسافة بادئة.", "", ["صح"], "صح، في if البسيطة: إذا تحقق الشرط تُنفّذ العبارات، وإذا لم يتحقق لا تُنفّذ.", "tf"], ["ما ناتج المقطع البرمجي؟", "a = -7\nif a < 0:\n    a = a*(-1)\nprint(a)", ["7", "-7", "0", "لا يُطبع شيء"], "a أصغر من 0 فتحقق الشرط، فضُربت في (-1) وصارت 7، ثم طُبعت.", ""], ["ماذا يحدث عند تشغيل المقطع البرمجي؟", "Number = 12\nif Number > 0 :\n    print(\"رقم موجب\")", ["تُعرض الرسالة «رقم موجب» على الشاشة", "لا تُعرض أي رسالة لأن الشرط لم يتحقق", "لن يعمل المقطع لوجود خطأ في صيغة الأوامر", "تُعرض الرسالة «12» على الشاشة"], "12 أكبر من 0، فتحقق الشرط وعُرضت «رقم موجب».", ""], ["رتّبي أسطر المقطع الذي يقرأ رقمًا ويطبع «رقم موجب» إذا كان أكبر من صفر:", "", ["print(\"من فضلك أدخل قيمة المتغير x:\")", "x=int(input())", "if x>0:", "    print(x,\"رقم موجب\")"], "نطلب القيمة أولًا، ثم نقرؤها، ثم نكتب الشرط، وتحته العبارة بمسافة بادئة.", "ord"], ["المسافة البادئة (Indentation) في بايثون اختيارية، ولا تؤثر في عمل المقطع البرمجي.", "", ["خطأ"], "خطأ، المسافة البادئة مهمة جدًا، يستخدمها المقطع لتحديد العبارات التي تعتمد على تحقق الشرط.", "tf"], ["أي سطر في المقطع يحتاج إلى مسافة بادئة؟", "if score >= 10:\nprint(\"ممتاز\")", ["print(\"ممتاز\")", "if score >= 10:", "السطران معًا", "لا يحتاج أي سطر"], "العبارة التي تعتمد على تحقق الشرط تُكتب بمسافة بادئة تحت سطر if، أما سطر الشرط نفسه فلا.", ""], ["اضغطي على السطر الذي فيه الخطأ:", "grade=17\nif grade>=10\n    print(\"ناجح\")", ["2"], "الخطأ في السطر 2: نسينا النقطتين (:) في نهاية سطر الشرط، والصحيح: if grade>=10:", "bug"], ["عند تشغيل المقطع ظهرت رسالة IndentationError. اضغطي على السطر الذي سببها:", "x=int(input())\nif x>0:\nprint(x,\"رقم موجب\")", ["3"], "الخطأ في السطر 3: العبارة التابعة للشرط تحتاج إلى مسافة بادئة.", "bug"]]}, {"n": "قضية مفترق الطرق", "s": "الدرس الثالث: اتخاذ القرارات", "qs": [["في جملة if...else، متى تُنفّذ العبارات التي بعد else؟", "", ["عندما لا يتحقق الشرط", "عندما يتحقق الشرط", "تُنفّذ دائمًا قبل عبارات if", "لا تُنفّذ أبدًا"], "إذا تحقق الشرط تُنفّذ عبارات if، وإذا لم يتحقق تُنفّذ عبارات else.", ""], ["ما ناتج المقطع البرمجي؟", "a = 100\nb = 200\nif a > b:\n    print(\"a أكبر من b\")\nelse:\n    print(\"b أكبر من أو تساوي a\")", ["b أكبر من أو تساوي a", "a أكبر من b", "تُطبع الجملتان", "لا يُطبع شيء"], "100 ليست أكبر من 200، فلم يتحقق الشرط ونُفّذت عبارة else.", ""], ["إذا أدخل المستخدم -2، ماذا يطبع المقطع؟", "x=int(input())\nif x>0:\n    print(x,\"رقم موجب\")\nelse:\n    print(x,\"رقم سالب أو صفر\")", ["-2 رقم سالب أو صفر", "-2 رقم موجب", "رقم موجب", "لا يُطبع شيء"], "-2 ليست أكبر من 0، فتُنفّذ else ويُطبع: -2 رقم سالب أو صفر.", ""], ["كيف تُنفّذ جملة if...elif؟", "", ["تُفحص الشروط من الأعلى إلى الأسفل، وأول شرط يتحقق تُنفّذ عباراته ويُتجاوز باقي الشروط", "تُفحص جميع الشروط وتُنفّذ عبارات كل شرط يتحقق", "تُفحص الشروط من الأسفل إلى الأعلى", "تُنفّذ عبارات else أولًا ثم تُفحص الشروط"], "تُنفّذ عبارات if من الأعلى إلى الأسفل، وعند تحقق أحد الشروط يُنفّذ ما تحته ويُتجاوز الباقي.", ""], ["إذا كانت الدرجة g=6، ماذا يطبع المقطع؟", "if g<0 or g>10:\n    print(\"درجة غير صالحة\")\nelif g>=8:\n    print(\"ممتاز\")\nelif g>=5:\n    print(\"جيد جدا\")\nelse:\n    print(\"اجتهد أكثر\")", ["جيد جدا", "ممتاز", "اجتهد أكثر", "درجة غير صالحة"], "6 صالحة، وليست أكبر من أو تساوي 8، لكنها أكبر من أو تساوي 5: جيد جدا.", ""], ["في المقطع نفسه، إذا كانت الدرجة g=12، ماذا يُطبع؟", "if g<0 or g>10:\n    print(\"درجة غير صالحة\")\nelif g>=8:\n    print(\"ممتاز\")\nelif g>=5:\n    print(\"جيد جدا\")\nelse:\n    print(\"اجتهد أكثر\")", ["درجة غير صالحة", "ممتاز", "جيد جدا", "تُطبع «ممتاز» و«جيد جدا» معًا"], "12 أكبر من 10، فتحقق الشرط الأول وطُبع «درجة غير صالحة» وتُجووزت باقي الشروط.", ""], ["في جملة if...elif، متى تُنفّذ جملة else الأخيرة؟", "", ["إذا لم يتحقق أي من الشروط", "إذا تحقق الشرط الأول فقط", "إذا تحققت جميع الشروط", "تُنفّذ دائمًا في نهاية المقطع"], "إذا لم يتحقق أيٌّ من الشروط، تُنفّذ جملة else.", ""], ["يمكن أن تحتوي جملة if...elif على أكثر من elif واحدة.", "", ["صح"], "صح، مثل مقطع الدرجات: فيه elif g>=8 وelif g>=5.", "tf"], ["ما وظيفة المقطع البرمجي؟", "num=int(input(\"أدخل رقم:\"))\nif num>=0:\n    print(num)\nelse:\n    num=num*(-1)\n    print(num)", ["يطبع الرقم دائمًا موجبًا: يبقيه كما هو إن كان موجبًا أو صفرًا، ويضرب السالب في (-1)", "يطبع الرقم دائمًا سالبًا", "يطبع ضعف الرقم المُدخل", "يطبع الرقم إذا كان سالبًا فقط"], "إذا أدخلنا 18 يُطبع 18، وإذا أدخلنا -7 يُطبع 7، أي يُطبع الرقم دائمًا موجبًا (القيمة المطلقة).", ""], ["في المخطط الانسيابي، ما الشكل الذي نستخدمه لاتخاذ قرار (نعم أو لا)؟", "", ["المعيّن", "المستطيل", "الشكل البيضاوي", "متوازي الأضلاع"], "المعيّن لاتخاذ القرار، والمستطيل للعمليات، والبيضاوي للبداية والنهاية، ومتوازي الأضلاع للإدخال والإخراج.", ""], ["رتّبي البلوكات لبناء جملة شرطية صحيحة:", "", ["if score >= 10:", "    print(\"ممتاز\")", "else:", "    print(\"حاولي مرة أخرى\")"], "نبدأ بسطر if والشرط والنقطتين، ثم العبارة بمسافة بادئة، ثم else والنقطتين، ثم عبارتها بمسافة بادئة.", "ord"], ["إذا كان عمر اللاعب 16، ماذا يطبع المقطع؟", "age = 16\nif age >= 18:\n    print(\"يمكنك الدخول\")\nelse:\n    print(\"لا يمكنك الدخول\")", ["لا يمكنك الدخول", "يمكنك الدخول", "تُطبع الجملتان", "لا يُطبع شيء"], "16 ليست أكبر من أو تساوي 18، فلم يتحقق الشرط ونُفّذت عبارة else.", ""], ["ما ناتج المقطع البرمجي؟", "a = 45\nb = 30\nif a < b:\n    print(\"a أصغر من b\")\nelse:\n    print(\"a أكبر من b\")", ["a أكبر من b", "a أصغر من b", "تُطبع الجملتان", "لا يُطبع شيء"], "45 ليست أصغر من 30، فلم يتحقق الشرط ونُفّذت عبارة else.", ""], ["ما ناتج المقطع البرمجي؟", "x = 10\ny = 10\n\nif x == y:\n    print(\"العددان متساويان\")\nelse:\n    print(\"العددان غير متساويين\")", ["العددان متساويان", "العددان غير متساويين", "تُطبع الجملتان", "خطأ في المقطع"], "x تساوي y، فتحقق الشرط x == y ونُفّذت عبارة if.", ""], ["إذا أدخلت الطالبة الدرجة 75، ماذا يطبع المقطع؟", "grade = int(input(\"أدخل درجة الطالبة: \"))\nif grade >= 90:\n    print(\"ممتاز\")\nelif grade >= 70:\n    print(\"جيد جدا\")\nelse:\n    print(\"تحتاج إلى الاجتهاد أكثر\")", ["جيد جدا", "ممتاز", "تحتاج إلى الاجتهاد أكثر", "تُطبع «ممتاز» و«جيد جدا»"], "75 ليست ≥ 90، لكنها ≥ 70، فيُطبع «جيد جدا» وتُتجاوز else.", ""], ["اضغطي على السطر الذي فيه الخطأ:", "g=6\nif g>=8:\n    print(\"ممتاز\")\nelse g>=5:\n    print(\"جيد جدا\")", ["4"], "الخطأ في السطر 4: لا يأتي بعد else شرط. لفحص شرط آخر نستخدم elif g>=5:", "bug"], ["كتبت نورة هذا المقطع، لكن كلمة «ممتاز» لا تُطبع أبدًا حتى لو كانت الدرجة 9. ما سبب الخطأ؟", "if g>=5:\n    print(\"جيد جدا\")\nelif g>=8:\n    print(\"ممتاز\")\nelse:\n    print(\"اجتهد أكثر\")", ["الشرط g>=5 يتحقق أولًا لكل درجة ≥ 8، فلا يصل المقطع إلى elif g>=8؛ يجب فحص g>=8 أولًا", "يجب كتابة else قبل elif", "elif لا تُستخدم مع الأرقام", "يجب حذف النقطتين بعد الشروط"], "تُفحص الشروط من الأعلى إلى الأسفل، وأول شرط يتحقق تُنفّذ عبارته ويُتجاوز الباقي، لذلك نبدأ بالشرط الأضيق g>=8.", ""]]}, {"n": "قضية الصناديق المتداخلة", "s": "الدرس الرابع: الشروط المتداخلة", "qs": [["ما المقصود بالتداخل (Nesting)؟", "", ["وضع كائن أو أكثر داخل كائن آخر، مثل عبارة موجودة داخل عبارة أخرى", "تكرار مجموعة من الأوامر عدة مرات", "حذف المسافات البادئة من المقطع البرمجي", "كتابة جميع الشروط في سطر واحد"], "التداخل مصطلح يصف وضع كائن أو أكثر داخل كائن آخر، والعبارة المتداخلة عبارة موجودة داخل عبارة أخرى.", ""], ["ما الطريقة الوحيدة لفهم التداخل في بايثون؟", "", ["المسافة البادئة", "الألوان", "الأقواس المعقوفة {}", "أرقام الأسطر"], "المسافة البادئة هي التي تحدد الشرط الذي تنتمي إليه العبارة.", ""], ["إذا أدخل المستخدم -3، ماذا يطبع المقطع؟", "x=int(input())\nif x==0:\n    print(\"x يساوي صفر\")\nelse:\n    if x<0:\n        print(\"x رقم سالب\")\n    else:\n        print(\"x رقم موجب\")", ["x رقم سالب", "x يساوي صفر", "x رقم موجب", "لا يُطبع شيء"], "-3 لا تساوي 0 فننتقل إلى else، وداخلها الشرط x<0 يتحقق: x رقم سالب.", ""], ["إذا كانت الدرجة g=16، ماذا يطبع المقطع؟", "if g>10:\n    print(\"نجحت في الاختبار.\")\n    if g<=15:\n        print(\"حصلت على C.\")\n    elif g<=17:\n        print(\"حصلت على B.\")\n    else:\n        print(\"حصلت على A.\")\nelse:\n    print(\"لم تنجح في الاختبار.\")", ["نجحت في الاختبار. ثم حصلت على B.", "نجحت في الاختبار. ثم حصلت على C.", "حصلت على B. فقط", "لم تنجح في الاختبار."], "16 أكبر من 10 فطُبعت «نجحت»، وفي الشروط الداخلية 16 ليست ≤ 15 لكنها ≤ 17: حصلت على B.", ""], ["في المقطع نفسه، إذا كانت الدرجة g=8، ماذا يُطبع؟", "if g>10:\n    print(\"نجحت في الاختبار.\")\n    if g<=15:\n        print(\"حصلت على C.\")\n    elif g<=17:\n        print(\"حصلت على B.\")\n    else:\n        print(\"حصلت على A.\")\nelse:\n    print(\"لم تنجح في الاختبار.\")", ["لم تنجح في الاختبار.", "نجحت في الاختبار. ثم حصلت على C.", "حصلت على C.", "لا يُطبع شيء"], "8 ليست أكبر من 10، فلا تُفحص الشروط الداخلية أبدًا وتُنفّذ else الخارجية.", ""], ["يمكن أن توجد جملة if البسيطة داخل جملة if...else أخرى.", "", ["صح"], "صح، الجملة الشرطية if المتداخلة تكون موجودة داخل جملة if أخرى أو داخل جملة if...else.", "tf"], ["في الشروط المتداخلة، يمكن دمج أي عدد من العبارات داخل بعضها.", "", ["صح"], "صح، يمكن دمج أي عدد من العبارات في أي مجموعة داخل بعضها البعض، والمسافة البادئة تحدد مكان كل عبارة.", "tf"], ["اضغطي على السطر الذي فيه الخطأ:", "if x==0:\n    print(\"x يساوي صفر\")\nelse:\nif x<0:\n    print(\"x رقم سالب\")", ["4"], "الخطأ في السطر 4: جملة if المتداخلة داخل else تحتاج إلى مسافة بادئة لتكون تابعة لها.", "bug"], ["أراد المقطع أن يطبع «رقم الشهر خاطئ» إذا كان الشهر أقل من 1 أو أكبر من 12، لكنه لا يطبعها أبدًا. ما الخطأ؟", "if month<1 and month>12:\n    print(\"رقم الشهر خاطئ\")", ["استخدمنا and بدل or، فلا يمكن أن يكون الرقم أقل من 1 وأكبر من 12 معًا", "يجب كتابة 13 بدل 12", "يجب استخدام = بدل <", "الطباعة تحتاج إلى input"], "الشرط الصحيح: if month<1 or month>12: لأن الرقم الخاطئ يكفي أن يحقق أحد الشرطين.", ""]]}, {"n": "قضية الأثر المتكرر", "s": "الدرس الخامس: الحلقات", "qs": [["متى نستخدم حلقة for؟", "", ["عندما نعرف عدد التكرارات قبل بداية التكرار", "عندما لا نعرف عدد التكرارات مسبقًا", "عندما نريد تنفيذ الأمر مرة واحدة فقط", "عندما نريد إيقاف البرنامج"], "تُستخدم for لتكرار الأوامر عددًا محددًا من المرات، ويُحدَّد العدد في دالة النطاق range().", ""], ["متى نستخدم حلقة while؟", "", ["عندما لا يكون عدد التكرارات معروفًا مسبقًا، فتتكرر طالما الشرط صحيح", "عندما نعرف عدد التكرارات بالضبط", "لطباعة النصوص فقط", "لتعريف دالة جديدة"], "while تتكرر طالما الشرط صحيح، وتفحصه بعد كل تكرار، وتتوقف عندما يصبح خطأ.", ""], ["ما ناتج المقطع البرمجي؟", "for i in range(2,5):\n    print(i)", ["2 3 4", "2 3 4 5", "0 1 2 3 4", "3 4 5"], "يبدأ العداد من 2 وينتهي قبل الوصول إلى 5، أي 2 ثم 3 ثم 4.", ""], ["ما ناتج المقطع البرمجي؟", "for i in range(1,5,2):\n    print(i)", ["1 3", "1 3 5", "1 2 3 4", "2 4"], "يبدأ من 1 ويزيد بمقدار 2، وينتهي قبل 5: 1 ثم 3.", ""], ["ما ناتج المقطع البرمجي؟", "for i in range(10,5,-2):\n    print(i)", ["10 8 6", "10 8 6 4", "6 8 10", "لا يُطبع شيء"], "الخطوة سالبة فيصبح العد عكسيًا: 10 ثم 8 ثم 6، ويتوقف قبل 5.", ""], ["ماذا تُسمّى القيمة الثالثة في range(1,5,2)؟", "", ["الخطوة (the step)", "العدّاد (counter)", "البداية", "النهاية"], "القيمة الثالثة في دالة النطاق تُسمّى الخطوة، وهي مقدار الزيادة أو النقصان.", ""], ["كم مرة يُنفّذ أمر الطباعة؟", "for i in range(0,5,3):\n    print(i)", ["مرتان", "3 مرات", "5 مرات", "لن يُنفّذ"], "القيم هي 0 ثم 3 فقط (6 تتجاوز 5)، إذن يُنفّذ مرتين.", ""], ["إذا كان شرط حلقة while خطأ في البداية، فلن تُنفّذ الحلقة على الإطلاق.", "", ["صح"], "صح، while تفحص الشرط أولًا، فإذا كان خطأ من البداية لا تُنفّذ أبدًا.", "tf"], ["ما الحلقة اللانهائية (Infinite loop)؟", "", ["حلقة while لا يصبح شرطها خطأ أبدًا، فلا تنتهي", "حلقة for تتكرر 100 مرة", "حلقة تتوقف بعد تكرار واحد", "حلقة لا تحتوي على مسافة بادئة"], "إذا لم يصبح شرط while خطأ أبدًا تصبح الحلقة لا نهائية، ولإيقافها نضغط Ctrl + C.", ""], ["ما وظيفة عبارة الإيقاف break؟", "", ["تنهي الحلقة قبل أن يصبح شرطها خطأ، وينتقل المقطع إلى ما بعد الحلقة", "تعيد تشغيل الحلقة من البداية", "توقف الحاسب عن العمل", "تحذف المتغيرات من المقطع البرمجي"], "break تنهي الحلقة التي تحتويها، ويمكن استخدامها في while وفي for أيضًا.", ""], ["ما ناتج المقطع البرمجي؟", "for i in range(5):\n    print(i)", ["0 1 2 3 4", "1 2 3 4 5", "0 1 2 3 4 5", "5"], "إذا لم نحدد البداية يبدأ العداد من 0، وينتهي قبل الوصول إلى 5.", ""], ["ما ناتج المقطع البرمجي؟", "for i in range(2, 7):\n    print(i)", ["2 3 4 5 6", "2 3 4 5 6 7", "3 4 5 6 7", "2 7"], "يبدأ من 2، والحد الأخير 7 لا يدخل ضمن النطاق.", ""], ["أي مقطع يطبع الأعداد من 1 إلى 5؟", "", ["for i in range(1, 6):", "for i in range(1, 5):", "for i in range(0, 5):", "for i in range(5):"], "الحد الأخير لا يدخل ضمن النطاق، فلنطبع حتى 5 نكتب 6.", ""], ["أي مقطع يطبع الأعداد الزوجية من 2 إلى 10؟", "", ["for i in range(2, 11, 2):", "for i in range(2, 10, 2):", "for i in range(1, 11, 2):", "for i in range(2, 11):"], "نبدأ من 2 بخطوة 2، ونكتب 11 لأن الحد الأخير لا يدخل، فيُطبع 2 4 6 8 10.", ""], ["ما ناتج تنفيذ البرنامج؟", "x = 1\nwhile x <= 3:\n    print(x)\n    x = x + 1", ["1 2 3", "1 2", "1 2 3 4", "0 1 2 3"], "تتكرر الحلقة طالما x أصغر من أو تساوي 3، وتزيد x بمقدار 1 في كل مرة.", ""], ["أي شرط نكتبه بعد while ليطبع المقطع الأعداد من 1 إلى 5؟", "x = 1\nwhile ____ :\n    print(x)\n    x = x + 1", ["x <= 5", "x < 5", "x >= 5", "x == 5"], "x <= 5 يجعل الحلقة تطبع 1 ثم 2 حتى 5، ثم يصبح الشرط خطأ عندما تصبح x تساوي 6.", ""], ["رتّبي خطوات عمل حلقة while:", "", ["يتحقق البرنامج من الشرط", "تنفيذ الأوامر داخل الحلقة إذا كان الشرط صحيحًا", "تتغير قيمة المتغير (مثل زيادة x)، ثم يعود للتحقق من الشرط", "عندما يصبح الشرط خطأ، تتوقف الحلقة"], "حلقة while تفحص الشرط، وتنفذ الأوامر، ثم تتغير القيمة ويعود الفحص، حتى يصبح الشرط خطأ فتتوقف.", "ord"], ["عند استخدام حلقة while يجب أن تتضمن أمرًا يغيّر الحالة من الصواب إلى الخطأ حتى تتوقف الحلقة.", "", ["صح"], "صح، وإلا أصبحت حلقة لا نهائية لا تتوقف أبدًا.", "tf"], ["كم مرة تُطبع كلمة «مرحبا»؟", "x = 1\nwhile x <= 3:\n    print(\"مرحبا\")\n    x = x + 1", ["3 مرات", "مرتان", "4 مرات", "مرة واحدة"], "x تأخذ القيم 1 ثم 2 ثم 3، وعندما تصبح 4 يصبح الشرط خطأ فتتوقف الحلقة.", ""], ["كتبت المستخدمة «سيارة» ثم «إيقاف». ماذا يظهر على الشاشة بعد إدخال الكلمتين؟", "while True:\n    word = input(\"اكتب كلمة:\")\n    if word == \"إيقاف\":\n        print(\"تم الإيقاف\")\n        break\n    print(\"الكلمة:\", word)", ["«الكلمة: سيارة» ثم «تم الإيقاف»", "«الكلمة: سيارة» ثم «الكلمة: إيقاف»", "«تم الإيقاف» فقط", "تستمر الحلقة إلى الأبد"], "سيارة ليست «إيقاف» فتُطبع، ثم عند «إيقاف» يُطبع «تم الإيقاف» وتُنهي break الحلقة قبل سطر الطباعة الأخير.", ""], ["اضغطي على السطر الذي فيه الخطأ:", "for i in range(1,5)\n    print(i)", ["1"], "الخطأ في السطر 1: نسينا النقطتين (:) في نهاية سطر الحلقة for.", "bug"], ["شغّلت هدى المقطع فلم يتوقف أبدًا. ما سبب المشكلة؟", "i=1\nwhile i<6:\n    print(i)", ["قيمة i لا تتغير، فيبقى الشرط صحيحًا وتصبح حلقة لا نهائية؛ نضيف i=i+1 داخل الحلقة", "يجب استخدام for بدل while دائمًا", "الشرط i<6 مكتوب بطريقة خاطئة", "يجب حذف print(i)"], "حلقة while تحتاج إلى أمر يغيّر القيمة حتى يصبح الشرط خطأ، وإلا أصبحت حلقة لا نهائية.", ""], ["أرادت لمى أن تطبع الأعداد من 1 إلى 5، لكن المقطع طبع 1 2 3 4 فقط. اضغطي على السطر الذي فيه الخطأ:", "for i in range(1, 5):\n    print(i)", ["1"], "الخطأ في السطر 1: الحد الأخير لا يدخل ضمن النطاق، والصحيح range(1, 6).", "bug"]]}, {"n": "قضية الساعة الرقمية", "s": "الدرس السادس: الحلقات المتداخلة", "qs": [["ما الحلقة المتداخلة (Nested loop)؟", "", ["جملة حلقة داخل جملة حلقة أخرى", "حلقة تتكرر مرة واحدة فقط", "حلقة لا تحتوي على عدّاد", "جملة if داخل دالة"], "الحلقة المتداخلة تعني وضع حلقة داخل حلقة أخرى، ويمكن إدخال أي نوع من الحلقات في أي نوع آخر.", ""], ["كم سطرًا يطبع المقطع البرمجي؟", "for i in range(3):\n    for j in range(2):\n        print(\"i= \",i,\"j= \",j)", ["6", "5", "3", "2"], "الحلقة الخارجية تتكرر 3 مرات، والداخلية مرتين في كل مرة: 3 × 2 = 6.", ""], ["كم سطرًا يطبع المقطع البرمجي؟", "for i in range(4):\n    for j in range(8):\n        print(i, j)", ["32", "12", "24", "4"], "4 تكرارات خارجية × 8 تكرارات داخلية = 32 سطرًا.", ""], ["أي العبارات التالية من قواعد الحلقات المتداخلة؟", "", ["الحلقة الداخلية تنفّذ جميع تكراراتها لكل تكرار من تكرارات الحلقة الخارجية", "الحلقة الخارجية تكتمل أولًا قبل الحلقة الداخلية", "يمكن أن تتشابك الحلقات مع بعضها", "نستخدم نفس المتغير عدّادًا للحلقتين"], "الحلقة الداخلية تكتمل أولًا، وتنفّذ جميع تكراراتها لكل تكرار من الخارجية، ولا تتشابك الحلقات.", ""], ["يمكن استخدام نفس المتغير عدّادًا لحلقتين متداخلتين.", "", ["خطأ"], "خطأ، لا يمكن استخدام نفس المتغير عدّادًا لحلقتين متداخلتين أو أكثر.", "tf"], ["ما آخر سطر يطبعه المقطع البرمجي؟", "for i in range(2):\n    for j in range(3):\n        print(i, j)", ["1 2", "2 3", "1 3", "2 2"], "i تأخذ 0 ثم 1، وj تأخذ 0 و1 و2 لكل قيمة من i، فآخر سطر عندما i=1 وj=2.", ""], ["ما الصف الثالث الذي يطبعه المقطع؟", "for num in range(1,6):\n    for j in range(num):\n        print(num,end=\" \")\n    print(\" \")", ["3 3 3", "1 2 3", "3", "3 3"], "في كل صف يُطبع الرقم num بعدد num مرات: 1، ثم 2 2، ثم 3 3 3.", ""], ["كم سطرًا يطبع المقطع البرمجي؟", "for i in range(3):\n    for j in range(3):\n        if j == i:\n            break\n        print(i, j)", ["3", "9", "6", "0"], "break توقف الحلقة الداخلية عندما j تساوي i، فيُطبع: 1 0 ثم 2 0 ثم 2 1، أي 3 أسطر.", ""], ["في طباعة الأنماط، ماذا تحدد الحلقة الخارجية والحلقة الداخلية؟", "", ["الخارجية تحدد عدد الصفوف، والداخلية تحدد عدد الأعمدة", "الخارجية تحدد عدد الأعمدة، والداخلية تحدد عدد الصفوف", "كلتاهما تحددان لون النجوم", "الخارجية تحدد شكل النجمة فقط"], "لطباعة نمط نحدد الصفوف بالحلقة الخارجية، والأعمدة بالحلقة الداخلية.", ""], ["كم نجمة في الصف الأخير الذي يطبعه المقطع؟", "for i in range(0, 5):\n    for j in range(0, i+1):\n        print(\"*\",end=\" \")\n    print()", ["5", "4", "6", "1"], "في الصف i تُطبع i+1 نجمة، والصف الأخير i=4 فيه 5 نجوم: نمط هرمي.", ""], ["ما الصف الأول الذي يطبعه المقطع؟", "for num in range(8,-1,-1):\n    for j in range(0, num):\n        print(num, end=\" \")\n    print()", ["8 8 8 8 8 8 8 8", "8", "1 2 3 4 5 6 7 8", "8 7 6 5 4 3 2 1"], "الحلقة الخارجية تبدأ من 8 وتعد عكسيًا، والداخلية تطبع num بعدد num مرات، فالصف الأول فيه 8 ثماني مرات.", ""], ["كم نجمة في أطول صف يطبعه المقطع (نمط المعين)؟", "for i in range(6):\n    for j in range(i):\n        print(\"*\", end=\" \")\n    print()\n\nfor i in range(6,0,-1):\n    for j in range(i):\n        print(\"*\", end=\" \")\n    print()", ["6", "5", "7", "12"], "الجزء الأول يصل إلى 5 نجوم، والجزء الثاني يبدأ بـ 6 نجوم ثم يتناقص، فأطول صف فيه 6 نجوم.", ""], ["اضغطي على السطر الذي فيه الخطأ في هذه الحلقات المتداخلة:", "for i in range(3):\n    for i in range(2):\n        print(i)", ["2"], "الخطأ في السطر 2: لا يمكن استخدام نفس المتغير عدّادًا لحلقتين متداخلتين، فنستخدم j للحلقة الداخلية.", "bug"], ["أرادت ريم أن يبدأ الهرم بنجمة واحدة، لكن الصف الأول ظهر فارغًا. اضغطي على السطر الذي فيه الخطأ:", "for i in range(0, 5):\n    for j in range(0, i):\n        print(\"*\",end=\" \")\n    print()", ["2"], "الخطأ في السطر 2: عندما i=0 لا تتكرر range(0, i) أبدًا، والصحيح range(0, i+1).", "bug"]]}, {"n": "قضية الآلة الغامضة", "s": "الدرس السابع: الدوال", "qs": [["ما الدالة (Function)؟", "", ["مجموعة من الأوامر تُجمّع في مكان واحد مع إعطائها اسمًا، وتُنفّذ عند استدعائها", "متغير يحمل رقمًا واحدًا فقط", "نوع من أنواع الحلقات", "رسالة خطأ تظهر عند تشغيل المقطع"], "الدالة مجموعة أوامر لها اسم، وتُنفّذ من خلال استدعائها عند الحاجة، مثل print() وlen() وrange() وinput().", ""], ["ما الكلمة الأساسية التي نعرّف بها دالة جديدة في بايثون؟", "", ["def", "function", "return", "global"], "نعرّف الدالة بالكلمة def ثم اسم الدالة ثم القوسين والنقطتين، مثل: def my_function():", ""], ["كيف نستدعي الدالة my_function؟", "def my_function():\n    print(\"مرحبا\")", ["my_function()", "def my_function", "call my_function", "my_function:"], "لاستدعاء دالة نكتب اسمها متبوعًا بأقواس: my_function()", ""], ["ما ناتج المقطع البرمجي؟", "def printMax(a, b):\n    if a > b:\n        print(a, \"هو الأكبر.\")\n    elif a == b:\n        print(a, \"يساوي\", b)\n    else:\n        print(b, \"هو الأكبر.\")\n\nprintMax(3, 4)", ["4 هو الأكبر.", "3 هو الأكبر.", "3 يساوي 4", "لا يُطبع شيء"], "a=3 وb=4، و3 ليست أكبر من 4 ولا تساويها، فتُنفّذ else: 4 هو الأكبر.", ""], ["في المثال: def printMax(a, b) ثم printMax(3, 4)، ما المعاملات وما الوسائط؟", "", ["المعاملات a وb في تعريف الدالة، والوسائط 3 و4 عند استدعائها", "المعاملات 3 و4، والوسائط a وb", "printMax هي المعامل، و(3, 4) هي الدالة", "لا يوجد في الدالة معاملات ولا وسائط"], "المعاملات متغيرات تُعلَن داخل أقواس التعريف، والوسائط القيم التي نمررها إلى الدالة عند استدعائها.", ""], ["ما ناتج المقطع البرمجي؟", "def f(x):\n    return 5 * x\n\nprint(f(6))", ["30", "11", "56", "5"], "الدالة تعيد 5 × x، و5 × 6 = 30.", ""], ["ما ناتج المقطع البرمجي؟", "def helloFunction(message=\"مرحبا\"):\n    print(message)\n\nhelloFunction()", ["مرحبا", "لا يُطبع شيء", "message", "تظهر رسالة خطأ"], "استدعينا الدالة بدون وسائط، فاستُخدمت القيمة الافتراضية «مرحبا».", ""], ["ما قيمة x التي يطبعها آخر سطر؟", "x = 50\ndef func(x):\n    x = 2\n    print(\"لقد غيرت x إلى\", x)\n\nfunc(x)\nprint(\"لا تزال x=\", x)", ["50", "2", "52", "0"], "x داخل الدالة متغير محلي، فتغييره إلى 2 لا يؤثر في x في الجزء الرئيس، فتبقى 50.", ""], ["ما ناتج المقطع البرمجي؟", "def maximum(x, y):\n    if x > y:\n        return x\n    elif x == y:\n        return \"الأرقام متساوية.\"\n    else:\n        return y\n\nprint(maximum(2, 3))", ["3", "2", "الأرقام متساوية.", "لا يُطبع شيء"], "2 ليست أكبر من 3 ولا تساويها، فتعيد الدالة y وهي 3، ثم تطبعها print.", ""], ["يمكن استخدام عبارة الإرجاع return خارج الدالة.", "", ["خطأ"], "خطأ، لا يمكن استخدام عبارة الإرجاع خارج الدالة، وهي تنهي تنفيذ الدالة وتعيد قيمة.", "tf"], ["اضغطي على السطر الذي فيه الخطأ:", "def my_function:\n    print(\"مرحبا\")\n\nmy_function()", ["1"], "الخطأ في السطر 1: اسم الدالة في التعريف يجب أن يتبعه قوسان، والصحيح: def my_function():", "bug"], ["اضغطي على السطر الذي فيه الخطأ:", "def f(x):\n    y = 5 * x\nreturn y", ["3"], "الخطأ في السطر 3: عبارة return لا تُستخدم خارج الدالة، فتحتاج إلى مسافة بادئة لتكون داخلها.", "bug"], ["كتبت سارة المقطع فلم يُطبع شيء. ما الخطأ؟", "def my_function():\n    print(\"مرحبا\")\n\nmy_function", ["نسيت القوسين عند الاستدعاء، والصحيح my_function()", "يجب حذف def", "يجب كتابة return بدل print", "يجب وضع الاستدعاء قبل تعريف الدالة"], "لاستدعاء دالة نكتب اسمها متبوعًا بأقواس: my_function()", ""]]}, {"n": "قضية ملف التغذية", "s": "الدرس الثامن: جداول بيانات إكسل في بايثون", "qs": [["ما اسم المكتبة التي نحتاجها لاستخدام بايثون مع إكسل؟", "", ["openpyxl (أوبن بيكسل)", "turtle (السلحفاة)", "math (الرياضيات)", "random (العشوائية)"], "لاستخدام بايثون مع إكسل نحتاج إلى مكتبة أوبن بيكسل (openpyxl).", ""], ["ما الأمر الذي نستورد به المكتبة بعد تثبيتها؟", "", ["import openpyxl", "install openpyxl", "open openpyxl", "def openpyxl"], "نستخدم أمر الاستيراد import لاستخدام المكتبة: import openpyxl", ""], ["ماذا يُسمّى ملف إكسل في مكتبة openpyxl؟", "", ["دفتر العمل (Workbook)", "الخلية (Cell)", "الصف (Row)", "المكتبة (Library)"], "في مكتبة أوبن بيكسل يُطلق على ملف إكسل اسم دفتر العمل (Workbook).", ""], ["أي دالة نستخدمها للعمل على ملف إكسل موجود سابقًا؟", "", ["load_workbook()", "max_row()", "iter_cols()", "print()"], "دالة تحميل دفتر العمل load_workbook() تفتح ملفًا موجودًا، ويوضع الملف في نفس مجلد المقطع أو نكتب مساره.", ""], ["ما السمة التي تعطينا عدد الصفوف في ورقة العمل؟", "", ["max_row", "max_column", "sheetnames", "value"], "max_row تعطي عدد الصفوف، وmax_column تعطي عدد الأعمدة.", ""], ["نريد كل القيم في عمود السعرات الحرارية، أي دالة تناسبنا؟", "", ["iter_cols", "iter_rows", "load_workbook", "sheetnames"], "iter_cols للحصول على قيم عمود أو أكثر، وiter_rows للحصول على قيم صف أو أكثر.", ""], ["عند حفظ التغييرات في ملف إكسل من بايثون، يجب ألا يكون الملف مفتوحًا في برنامج إكسل في نفس الوقت.", "", ["صح"], "صح، إذا كان الملف مفتوحًا في إكسل فلن تُحفظ التغييرات وتظهر رسالة خطأ.", "tf"]]}],CARDS=[{"t": "المعاملات في بايثون", "p": ["باي تشارم (PyCharm): بيئة تطوير متكاملة (IDE) خاصة ببايثون. ننشئ ملفًا من File ← New ← Python File، ونشغّله بزر الفأرة الأيمن ← Run.", "المعاملات الرياضية: + - * / ** ، ومعاملات الإسناد: = += -= *= /=", "المعاملات الشرطية: == يساوي، != لا يساوي، > أكبر، < أصغر، >= أكبر أو يساوي، <= أصغر أو يساوي، وتعيد True أو False.", "المعاملات المنطقية: and (كلتاهما صحيحة)، or (إحداهما صحيحة)، not (تعكس القيمة).", "انتبهي: = إسناد يغيّر القيمة، و== مقارنة فقط."], "c": "x=5\ny=6\nk=x<10 and y<8\nprint(k)   # True"}, {"t": "الجمل الشرطية", "p": ["أنواع الجمل الشرطية: if البسيطة، وif...else، وif...elif.", "بعد الشرط لا بد من النقطتين (:).", "if البسيطة: إذا تحقق الشرط تُنفّذ العبارات التي تحته، وإذا لم يتحقق لا تُنفّذ.", "المسافة البادئة (Indentation) تحدد العبارات التابعة للشرط، وبدونها يظهر الخطأ IndentationError.", "السطر الذي ليس فيه مسافة بادئة لا ينتمي إلى if، ويُنفّذ دائمًا."], "c": "x=int(input())\nif x>0:\n    print(x,\"رقم موجب\")\nprint(\"استمر في البرمجة\")"}, {"t": "اتخاذ القرارات", "p": ["if...else: إذا تحقق الشرط تُنفّذ عبارات if، وإذا لم يتحقق تُنفّذ عبارات else.", "if...elif: لاختيار خيار من بين خيارات متعددة، وتُفحص الشروط من الأعلى إلى الأسفل.", "أول شرط يتحقق تُنفّذ عباراته ويُتجاوز الباقي، وإذا لم يتحقق أي شرط تُنفّذ else.", "في المخطط الانسيابي: المعيّن للقرار، والمستطيل للعمليات، والبيضاوي للبداية والنهاية، ومتوازي الأضلاع للإدخال والإخراج."], "c": "if g<0 or g>10:\n    print(\"درجة غير صالحة\")\nelif g>=8:\n    print(\"ممتاز\")\nelif g>=5:\n    print(\"جيد جدا\")\nelse:\n    print(\"اجتهد أكثر\")"}, {"t": "الشروط المتداخلة", "p": ["التداخل (Nesting): وضع كائن أو أكثر داخل كائن آخر.", "جملة if المتداخلة: جملة if داخل جملة if أو if...else أخرى.", "المسافة البادئة هي الطريقة الوحيدة لفهم التداخل: تحدد الشرط الذي تنتمي إليه كل عبارة.", "الشرط الداخلي لا يُفحص إلا إذا وصلنا إليه من الشرط الخارجي."], "c": "if x==0:\n    print(\"x يساوي صفر\")\nelse:\n    if x<0:\n        print(\"x رقم سالب\")\n    else:\n        print(\"x رقم موجب\")"}, {"t": "الحلقات", "p": ["for: لعدد محدد من التكرارات، وwhile: تتكرر طالما الشرط صحيح.", "range(5): من 0 إلى 4. range(2,5): من 2 إلى 4. range(1,5,2): 1 ثم 3. القيمة الثالثة هي الخطوة، ويمكن أن تكون سالبة للعد العكسي.", "الأوامر المتكررة تُكتب بمسافة بادئة.", "إذا لم يصبح شرط while خطأ أبدًا تصبح حلقة لا نهائية، ونوقفها بـ Ctrl + C.", "break تنهي الحلقة مبكرًا وتنقل المقطع إلى ما بعدها."], "c": "for i in range(10,5,-2):\n    print(i)   # 10 8 6\n\nwhile x!=0:\n    x=int(input())"}, {"t": "الحلقات المتداخلة", "p": ["الحلقة المتداخلة: حلقة داخل حلقة أخرى، والأشهر حلقات for المتداخلة.", "الحلقة الداخلية تكتمل أولًا، وتنفّذ كل تكراراتها لكل تكرار من الخارجية.", "عدد مرات التنفيذ = تكرارات الخارجية × تكرارات الداخلية.", "لا تتشابك الحلقات، ولا نستخدم نفس المتغير عدّادًا للحلقتين.", "في الأنماط: الخارجية للصفوف، والداخلية للأعمدة، وend=\" \" تُبقي الطباعة في نفس الصف."], "c": "for i in range(0, 5):\n    for j in range(0, i+1):\n        print(\"*\",end=\" \")\n    print()"}, {"t": "الدوال", "p": ["الدالة: أوامر لها اسم وتُنفّذ عند استدعائها. نعرّفها بـ def ونستدعيها باسمها وأقواس.", "المعاملات (Parameters): متغيرات في تعريف الدالة، والوسائط (Arguments): القيم الممرّرة عند الاستدعاء.", "return تنهي الدالة وتعيد قيمة، ولا تُستخدم خارج الدالة. وإذا لم نضفها لا تعيد الدالة شيئًا.", "الوسائط الافتراضية: قيمة تُستخدم إذا لم نمرّر قيمة، مثل message=\"مرحبا\".", "المتغير المحلي داخل الدالة لا يؤثر في الخارج، أما global فيجعل المتغير عامًا."], "c": "def f(x):\n    return 5 * x\n\nprint(f(2))   # 10"}, {"t": "إكسل في بايثون", "p": ["مكتبة openpyxl: حزمة جاهزة للتعامل مع ملفات إكسل، نثبتها من Packages ثم نكتب import openpyxl.", "ملف إكسل = دفتر العمل (Workbook)، ونفتح الموجود بـ load_workbook().", "sheetnames: أسماء الأوراق، max_row: عدد الصفوف، max_column: عدد الأعمدة.", "sheet_obj[\"C3\"].value: قيمة خلية، وiter_rows للصفوف، وiter_cols للأعمدة، وcell(row=, column=) لتغيير قيمة.", "wb.save() لحفظ التغييرات، ويجب أن يكون الملف مغلقًا في إكسل."], "c": "import openpyxl\nwb = openpyxl.load_workbook(\"nutrition.xlsx\")\nsheet_obj = wb[\"arabic\"]\nprint(sheet_obj[\"C3\"].value)"}];
+const EMO=['🧩','🚪','🔀','📦','👣','⏰','⚙️','📊'];
+// أيقونات بكسل لملفات القضايا
+const ICS=["<rect x=\"2\" y=\"1\" width=\"12\" height=\"14\" fill=\"#fff8e1\" stroke=\"#14182b\" stroke-width=\"1\"/><rect x=\"4\" y=\"4\" width=\"3\" height=\"1.4\" fill=\"#e5484d\"/><rect x=\"4\" y=\"6.4\" width=\"3\" height=\"1.4\" fill=\"#e5484d\"/><rect x=\"9\" y=\"3\" width=\"1.4\" height=\"5\" fill=\"#3b82f6\"/><rect x=\"11\" y=\"4\" width=\"2\" height=\"1.4\" fill=\"#3b82f6\"/><rect x=\"11\" y=\"6.4\" width=\"2\" height=\"1.4\" fill=\"#3b82f6\"/><rect x=\"4\" y=\"10\" width=\"8\" height=\"1\" fill=\"#94a3b8\"/><rect x=\"4\" y=\"12\" width=\"6\" height=\"1\" fill=\"#94a3b8\"/>", "<rect x=\"3\" y=\"1\" width=\"10\" height=\"14\" fill=\"#8a5a2b\" stroke=\"#14182b\" stroke-width=\"1\"/><rect x=\"5\" y=\"3\" width=\"6\" height=\"4\" fill=\"#a8743a\"/><rect x=\"5\" y=\"9\" width=\"6\" height=\"4\" fill=\"#a8743a\"/><rect x=\"9.5\" y=\"7.5\" width=\"2.5\" height=\"3\" fill=\"#ffc53d\" stroke=\"#14182b\" stroke-width=\".6\"/><rect x=\"10.4\" y=\"8.4\" width=\".8\" height=\"1.4\" fill=\"#14182b\"/>", "<rect x=\"7\" y=\"2\" width=\"2\" height=\"13\" fill=\"#6b4423\" stroke=\"#14182b\" stroke-width=\".6\"/><polygon points=\"2,3 11,3 13,5 11,7 2,7\" fill=\"#2fae66\" stroke=\"#14182b\" stroke-width=\".8\"/><polygon points=\"14,8 5,8 3,10 5,12 14,12\" fill=\"#3b82f6\" stroke=\"#14182b\" stroke-width=\".8\"/>", "<rect x=\"1\" y=\"2\" width=\"14\" height=\"12\" fill=\"#c8a46a\" stroke=\"#14182b\" stroke-width=\"1\"/><rect x=\"4\" y=\"5\" width=\"8\" height=\"7\" fill=\"#e7c98f\" stroke=\"#14182b\" stroke-width=\".9\"/><rect x=\"6.5\" y=\"7.5\" width=\"3\" height=\"3\" fill=\"#e5484d\" stroke=\"#14182b\" stroke-width=\".7\"/>", "<rect x=\"2\" y=\"9\" width=\"3\" height=\"5\" rx=\"1\" fill=\"#3b2a1a\"/><rect x=\"2.4\" y=\"7.3\" width=\"1\" height=\"1\" fill=\"#3b2a1a\"/><rect x=\"4\" y=\"7.3\" width=\"1\" height=\"1\" fill=\"#3b2a1a\"/><rect x=\"6.5\" y=\"5\" width=\"3\" height=\"5\" rx=\"1\" fill=\"#3b2a1a\"/><rect x=\"6.9\" y=\"3.3\" width=\"1\" height=\"1\" fill=\"#3b2a1a\"/><rect x=\"8.5\" y=\"3.3\" width=\"1\" height=\"1\" fill=\"#3b2a1a\"/><rect x=\"11\" y=\"9\" width=\"3\" height=\"5\" rx=\"1\" fill=\"#3b2a1a\" opacity=\".55\"/><rect x=\"11.4\" y=\"7.3\" width=\"1\" height=\"1\" fill=\"#3b2a1a\" opacity=\".55\"/><rect x=\"13\" y=\"7.3\" width=\"1\" height=\"1\" fill=\"#3b2a1a\" opacity=\".55\"/>", "<rect x=\"1\" y=\"4\" width=\"14\" height=\"9\" fill=\"#14182b\" stroke=\"#94a3b8\" stroke-width=\"1\"/><rect x=\"3\" y=\"6\" width=\"1\" height=\"5\" fill=\"#2fae66\"/><rect x=\"5\" y=\"6\" width=\"3\" height=\"1\" fill=\"#2fae66\"/><rect x=\"7\" y=\"6\" width=\"1\" height=\"5\" fill=\"#2fae66\"/><rect x=\"5\" y=\"10\" width=\"3\" height=\"1\" fill=\"#2fae66\"/><rect x=\"5\" y=\"6\" width=\"1\" height=\"2.5\" fill=\"#2fae66\"/><rect x=\"9\" y=\"7\" width=\"1\" height=\"1\" fill=\"#2fae66\"/><rect x=\"9\" y=\"9\" width=\"1\" height=\"1\" fill=\"#2fae66\"/><rect x=\"11\" y=\"6\" width=\"3\" height=\"1\" fill=\"#2fae66\"/><rect x=\"13\" y=\"6\" width=\"1\" height=\"5\" fill=\"#2fae66\"/><rect x=\"11\" y=\"10\" width=\"3\" height=\"1\" fill=\"#2fae66\"/><rect x=\"11\" y=\"8\" width=\"3\" height=\"1\" fill=\"#2fae66\"/><rect x=\"5\" y=\"2\" width=\"6\" height=\"2\" fill=\"#94a3b8\"/>", "<rect x=\"6\" y=\"1\" width=\"4\" height=\"14\" fill=\"#8b5cf6\" stroke=\"#14182b\" stroke-width=\".7\"/><rect x=\"1\" y=\"6\" width=\"14\" height=\"4\" fill=\"#8b5cf6\" stroke=\"#14182b\" stroke-width=\".7\"/><rect x=\"3\" y=\"3\" width=\"10\" height=\"10\" fill=\"#8b5cf6\" stroke=\"#14182b\" stroke-width=\".9\"/><rect x=\"6\" y=\"6\" width=\"4\" height=\"4\" fill=\"#fff8e1\" stroke=\"#14182b\" stroke-width=\".7\"/>", "<rect x=\"1\" y=\"2\" width=\"14\" height=\"12\" fill=\"#fff\" stroke=\"#14182b\" stroke-width=\"1\"/><rect x=\"1\" y=\"2\" width=\"14\" height=\"3\" fill=\"#2fae66\"/><rect x=\"5\" y=\"2\" width=\".8\" height=\"12\" fill=\"#14182b\"/><rect x=\"10\" y=\"2\" width=\".8\" height=\"12\" fill=\"#14182b\"/><rect x=\"1\" y=\"8\" width=\"14\" height=\".8\" fill=\"#14182b\"/><rect x=\"1\" y=\"11\" width=\"14\" height=\".8\" fill=\"#14182b\"/><rect x=\"6.5\" y=\"9\" width=\"3\" height=\"1.6\" fill=\"#ffc53d\"/>"];
+const ICON=(i,s=42)=>`<svg class="pxi" width="${s}" height="${s}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${ICS[i]}</svg>`;
+const GLASS=s=>`<svg class="pxi" width="${s}" height="${s}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.6" fill="#bfe9ff" stroke="#14182b" stroke-width="1.6"/><rect x="10" y="11.5" width="5" height="2.4" fill="#6b4423" stroke="#14182b" stroke-width=".6" transform="rotate(45 12.5 12.7)"/><rect x="4" y="4" width="2" height="1.2" fill="#fff"/></svg>`;
+const ITEMS=EMO.map(e=>['🔍','🧾',e,'🗝️','🧤','📸']);
+const NS=ST.length,NQ=i=>ST[i].qs.length,TOT=ST.reduce((a,s)=>a+s.qs.length,0);
+const PART=[[0,1,2,3],[4,5,6,7]],PN=['ملفات الشروط','ملفات التكرار والدوال'],PL=['الدروس 1 إلى 4','الدروس 5 إلى 8'];
+const MSG=['أهلًا يا محققة! اختاري قضية من لوح القضايا وابدئي التحقيق 🔍','رائع! حللتِ قضية، اختاري القضية التالية.','أحسنتِ! تقدّم ممتاز في التحقيق.','واصلي، أنتِ محققة ماهرة!','نصف القضايا محلولة! 🕵️‍♀️','رائع! بقيت ثلاث قضايا.','بقيت قضيتان فقط!','بقيت قضية واحدة فقط!','حللتِ القضايا الثماني كلها! شهاداتكِ جاهزة 🏆'];
+// كل طالبة لها ملف محفوظ على هذا الجهاز باسمها
+const K='python8-detective-students',NEW=()=>({name:'',key:'',login:'',best:Array(8).fill(null),at:[null,null]});
+// للحفظ على الإنترنت: رابط تطبيق Google Apps Script (ينتهي بـ /exec). اتركيه فارغًا للحفظ على الجهاز فقط.
+const API='https://script.google.com/macros/s/AKfycbyly9nONhaTEJ6VA9WkKZuiU7vJX16GXqA7poyjzzXmr_Em2s_Ylm6oOAq_QTbLPSiYuw/exec';
+const ONLINE=/^https:\/\/script\.google\.com\//.test(API);let PIN='',syncT=null;
+const nkey=s=>String(s).trim().replace(/\s+/g,' ').replace(/ـ/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[ً-ْ]/g,'');
+let DB={p:{},last:''};
+try{const o=JSON.parse(localStorage.getItem(K));if(o&&o.p)DB=o}catch(e){}
+let S=NEW();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const save=()=>{if(!S.name)return;const k=S.key||nkey(S.name);S.key=k;DB.p[k]=S;DB.last=k;try{localStorage.setItem(K,JSON.stringify(DB))}catch(e){}if(!ONLINE)drawBoard(localBoard());if(ONLINE&&PIN){clearTimeout(syncT);syncT=setTimeout(sync,400)}};
+async function api(action,data){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,grade:8},data))});if(!r.ok)throw new Error('http');return r.json()}
+const PARTOF=i=>i<4?0:1;
+const partDone=k=>PART[k].every(i=>S.best[i]!==null),partPts=k=>PART[k].reduce((a,i)=>a+(S.best[i]||0),0);
+const isOpen=i=>i===0||S.best[i-1]!==null,allDone=()=>S.best.every(b=>b!==null);
+const pts=()=>S.best.reduce((a,b)=>a+(b||0),0),doneN=()=>S.best.filter(b=>b!==null).length;
+
+// لوحة المحققات: الاسم كما سجّلته الطالبة
+const shortNm=n=>String(n||'').trim().split(/\s+/).filter(Boolean).join(' ');
+let boardT=null;
+const cnt=L=>L===1?'محققة واحدة':L===2?'محققتان':L<=10?L+' محققات':L+' محققة';
+// رتب المحققات حسب عدد القضايا المحلولة
+const RANK=d=>d>=8?['🏆','المحققة الخبيرة',4]:d>=6?['⭐','كبيرة المحققين',3]:d>=3?['🕵️‍♀️','محققة ماهرة',2]:['🔎','محققة مبتدئة',1];
+// السجل مصمم لعدد كبير (حوالي 151 طالبة): ملخص الرتب، وبحث بالاسم، وأول 30 اسمًا ثم «عرض الكل»
+let BL=[],bAll=false,bQ='';
+function drawBoard(list){BL=list.filter(x=>x.d>0).sort((a,b)=>b.d-a.d||(a.n<b.n?-1:1));renderBoard()}
+function renderBoard(){const me=S.name?shortNm(S.name):'',list=BL;
+  $('bCount').textContent=list.length?'('+cnt(list.length)+')':'';
+  const R=[4,3,2,1].map(r=>[r,list.filter(x=>RANK(x.d)[2]===r).length]);
+  $('bSum').innerHTML=list.length?R.map(([r,c])=>{const k=RANK([1,3,6,8][r-1]);return `<span class="bsum r${r}">${k[0]} ${k[1]}: <b>${c}</b></span>`}).join(''):'';
+  const q=nkey(bQ);let show=q?list.filter(x=>nkey(x.n).includes(q)):list;const more=!q&&!bAll&&show.length>30;
+  if(more){const top=show.slice(0,30);const mine=show.find(x=>x.n===me);if(mine&&!top.includes(mine))top.push(mine);show=top}
+  $('bList').innerHTML=list.length?(show.length?show.map(x=>{const r=RANK(x.d);return `<span class="bitem r${r[2]}${me&&x.n===me?' me':''}" title="${r[1]}"><span>${r[0]}</span>${esc(x.n)}<em>${r[1]}</em><small dir="ltr">${x.d}/8</small></span>`}).join(''):'<span class="bempty">لا يوجد اسم مطابق.</span>'):'<span class="bempty">لا توجد محققات بعد، كوني الأولى! 🌟</span>';
+  $('bMore').classList.toggle('hide',!(more||(bAll&&!q&&list.length>30)));$('bMore').textContent=bAll?'إخفاء ⬆':`عرض الكل (${list.length}) ⬇`;
+  $('bFind').classList.toggle('hide',list.length<=10)}
+$('bMore').onclick=()=>{bAll=!bAll;renderBoard()};$('bFind').oninput=e=>{bQ=e.target.value;renderBoard()};
+function localBoard(){const m={};Object.values(DB.p).forEach(p=>{const n=shortNm(p.name);if(!n)return;const d=p.best.filter(b=>b!==null).length,a0=PART[0].every(i=>p.best[i]!==null);if(!m[n]||m[n].d<d)m[n]={n,d,a0}});return Object.values(m)}
+async function loadBoard(){clearTimeout(boardT);
+  if(!ONLINE){drawBoard(localBoard());return}
+  try{const r=await api('board',{});if(!r.ok||r.g!==8)throw 0;const L=r.list||[];
+    if(S.name){const n=shortNm(S.name),d=doneN(),x=L.find(y=>y.n===n);if(x){if(x.d<d){x.d=d;x.a0=partDone(0)}}else if(d)L.push({n,d,a0:partDone(0)})}
+    drawBoard(L)}catch(e){if(!$('bList').querySelector('.bitem'))$('bList').innerHTML='<span class="bempty">تعذّر تحميل اللوحة الآن، سنحاول بعد قليل.</span>'}
+  boardT=setTimeout(loadBoard,60000)}
+let ANSQ=[];
+async function sync(){const sent=ANSQ.splice(0,30);try{const r=await api('save',{key:S.key,name:S.name,pin:PIN,best:S.best,at:S.at,cur:S.cur||null,ans:sent});if(!r.ok)throw 0;if(ANSQ.length){clearTimeout(syncT);syncT=setTimeout(sync,800)}$('hSync').textContent='☁️ محفوظ';$('hSync').title='تقدّمكِ محفوظ على الإنترنت';setTimeout(loadBoard,1500)}catch(e){ANSQ=sent.concat(ANSQ).slice(-200);$('hSync').textContent='⚠️ لم يُحفظ';$('hSync').title='تعذّر الحفظ على الإنترنت، سنحاول مرة أخرى تلقائيًا';clearTimeout(syncT);syncT=setTimeout(sync,6000+Math.random()*6000)}}
+
+// الصوت
+let snd=true,ac=null;
+function tone(q){if(!snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();let t=ac.currentTime;q.forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d);t+=d*.85})}catch(e){}}
+const sOk=()=>tone([[660,.1],[990,.18]]),sNo=()=>tone([[220,.16],[160,.22]]),sWin=()=>tone([[523,.12],[659,.12],[784,.12],[1046,.3]]);
+const FSZ=[1,1.12,1.25];let fsz=0;try{fsz=+localStorage.getItem('py8-fs')||0}catch(e){}
+const setFs=()=>{document.body.style.zoom=FSZ[fsz];$('fsz').textContent=['🔠 الخط','🔠 الخط +','🔠 الخط ++'][fsz];$('fsz').setAttribute('aria-label','حجم الخط: '+['عادي','كبير','أكبر'][fsz])};
+$('fsz').onclick=()=>{fsz=(fsz+1)%3;try{localStorage.setItem('py8-fs',fsz)}catch(e){}setFs();requestAnimationFrame(strings)};setFs();
+$('snd').onclick=e=>{snd=!snd;e.currentTarget.textContent=snd?'🔊 الصوت':'🔇 الصوت';e.currentTarget.setAttribute('aria-pressed',snd)};
+function face(f){['eN','eH','eW'].forEach(i=>$(i).style.display='none');$({n:'eN',h:'eH',w:'eW'}[f]).style.display='';$('stars').style.display=f==='h'?'':'none';const m=$('mon');m.classList.remove('yay','oh');void m.offsetWidth;if(f!=='n')m.classList.add(f==='h'?'yay':'oh')}
+const say=t=>$('bub').textContent=t;
+
+// تلوين الأكواد
+const RE=/("[^"]*"|'[^']*')|(#.*$)|\b(if|elif|else|for|while|in|def|return|and|or|not|break|global|import|True|False|None)\b|\b(\d+(?:\.\d+)?)\b|\b(print|input|int|float|range|len|str|type)\b/g;
+function hlLine(l){let o='',last=0,m;RE.lastIndex=0;while((m=RE.exec(l))){o+=esc(l.slice(last,m.index));const c=m[1]?'s':m[2]?'c':m[3]?'k':m[4]?'n':'f';o+=`<span class="${c}">${esc(m[0])}</span>`;last=RE.lastIndex}o+=esc(l.slice(last));return o||' '}
+const codeHTML=(code,mk={})=>`<pre class="code">${code.split('\n').map((l,i)=>`<span class="ln${mk[i]?' '+mk[i]:''}">${hlLine(l)}</span>`).join('')}</pre>`;
+const isCode=t=>/^[\x20-\x7E]+$/.test(t)&&!/^\d+( \d+)*$/.test(t)&&!/^(True|False|None)$/.test(t)||/^\s*[A-Za-z_][\w.]*\s*[(=\[]/.test(t);
+const ic=s=>{let o='',l=0;String(s).replace(/[A-Za-z_][\x20-\x7E]*[\x21-\x7E]|[!=<>]=|[<>]/g,(m,k)=>{o+=esc(s.slice(l,k))+`<bdi dir="ltr" class="ic">${arw(m)}</bdi>`;l=k+m.length;return m});return o+esc(String(s).slice(l))};
+const arw=s=>esc(s).replace(/[\u0600-\u06FF][\u0600-\u06FF\u064B-\u0652\s]*[\u0600-\u06FF\u064B-\u0652]|[\u0600-\u06FF]/g,m=>`<span class="ar">${m}</span>`);
+const OT=t=>`<span class="tx${isCode(t)?' cd':''}">${isCode(t)?arw(t):esc(t)}</span>`;
+
+// النوافذ
+function openM(id){document.querySelectorAll('.party').forEach(p=>p.remove());if(id!=='mName'&&!S.name){openM('mName');return}stopLabs();document.querySelectorAll('.back').forEach(b=>b.classList.remove('open'));$(id).classList.add('open');if(id==='mCert')drawCert();if(id==='mCard')drawCard()}
+const closeM=()=>{stopLabs();document.querySelectorAll('.back').forEach(b=>b.classList.remove('open'))};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{if(b.dataset.m==='mCert')cPart=2;openM(b.dataset.m)});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeM);
+document.querySelectorAll('.back').forEach(b=>b.onclick=e=>{if(e.target===b&&b.id!=='mName')closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.name)closeM()});
+function head(){$('hName').textContent=S.name||'—';$('hSt').textContent=doneN()+' / '+NS;$('hPts').textContent=pts()+' / '+TOT;$('hBar').style.width=pts()/TOT*100+'%'}
+
+// الدخول
+function enter(row,isOld){S=row;if(!Array.isArray(S.at))S.at=[null,null];if(!Array.isArray(S.best)||S.best.length!==8)S.best=Array(8).fill(null);save();head();loadBoard();closeM();tone([[523,.1],[784,.18]]);face('h');
+  Q=null;cur=S.cur&&typeof S.cur.s==='number'?S.cur.s:Math.max(0,S.best.findIndex(b=>b===null));
+  say(isOld?`أهلًا بعودتكِ يا ${S.name}! حللتِ ${doneN()} من 8 قضايا.`:`أهلًا يا محققة ${S.name}! ابدئي بالقضية الأولى 🔍`);drawHome()}
+async function login(v,pin){const k=nkey(v);
+  if(!ONLINE){const old=DB.p[k];enter(old?old:Object.assign(NEW(),{name:v.trim(),key:k,login:v.trim()}),!!old);return}
+  if(!/^\d{4}$/.test(pin)){$('nmW').textContent='اكتبي رقمكِ السري: 4 أرقام.';return}
+  const btn=$('nameForm').querySelector('button[type=submit]');btn.disabled=true;$('nmW').style.color='var(--ink)';$('nmW').textContent='⏳ لحظة، نبحث عن ملفكِ…';
+  try{const r=await api('login',{key:k,name:v.trim(),pin});$('nmW').style.color='var(--red)';
+    if(r.ok&&r.g!==8){$('nmW').textContent='الحفظ على الإنترنت غير جاهز بعد للمختبر. أخبري معلمتكِ.';return}
+    if(!r.ok){$('nmW').textContent=r.err==='wrong_pin'?'الرقم السري غير صحيح. حاولي مرة أخرى.':r.err==='locked'?'محاولات كثيرة خاطئة. حاولي بعد 10 دقائق.':'حدث خطأ، حاولي مرة أخرى.';return}
+    PIN=pin;$('nmW').textContent='';$('hSync').classList.remove('hide');$('hSync').textContent='☁️ محفوظ';
+    enter(Object.assign(NEW(),{name:r.name||v.trim(),key:k,login:v.trim(),best:r.best||Array(8).fill(null),at:r.at||[null,null],cur:r.cur||((DB.p[k]&&DB.p[k].cur)||null)}),!r.isNew)}
+  catch(e){$('nmW').style.color='var(--red)';$('nmW').textContent='تعذّر الاتصال بالإنترنت. تأكدي من الاتصال ثم حاولي مرة أخرى.'}
+  finally{btn.disabled=false}}
+$('nameForm').onsubmit=e=>{e.preventDefault();const v=$('nm').value.trim();if(!v){$('nmW').textContent='اكتبي اسمكِ أولًا.';return}login(v,$('pin').value.trim())};
+if(ONLINE){$('pinBox').classList.remove('hide');$('nmHint').textContent='دخلتِ من قبل؟ اكتبي اسمكِ ورقمكِ السري نفسيهما، وتكملين من حيث توقفتِ من أي جهاز.'}
+function showNames(){const ks=Object.keys(DB.p).sort((a,b)=>a===DB.last?-1:b===DB.last?1:0).slice(0,6);
+  $('nmKnown').innerHTML=ks.map(k=>`<button type="button" class="px-btn" style="min-height:36px;padding:3px 10px;font-size:.85rem" data-kn="${esc(k)}">${esc(DB.p[k].name)}</button>`).join('');
+  document.querySelectorAll('[data-kn]').forEach(b=>b.onclick=()=>{const p=DB.p[b.dataset.kn];if(ONLINE){$('nm').value=p.login||p.name;$('pin').value='';$('pin').focus()}else enter(p,true)})}
+$('hWho').onclick=()=>{$('nm').value='';$('pin').value='';PIN='';showNames();openM('mName')};
+
+// لوح القضايا
+let cur=0,Q=null;
+function drawScene(){
+  $('wings').innerHTML=[0,1].map(k=>{const d=PART[k].filter(i=>S.best[i]!==null).length;
+    return `<div class="wing"><div class="wsign"><b>${k?'📂':'📁'} ${PN[k]}</b><span>${PL[k]} · حللتِ ${d} من 4</span></div><div class="cases">${PART[k].map(i=>{const s=ST[i],b=S.best[i],l=!isOpen(i);
+      return `<button class="case${i===cur?' on':''}${l?' lock':''}" data-s="${i}" aria-label="${esc(s.n)}: ${esc(s.s)}${l?' (مقفلة)':''}"><span class="clip" aria-hidden="true"></span><svg class="fp" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="#3b2a1a" stroke-width="1.6"><path d="M8 26c0-9 5-16 12-16s12 7 12 16"/><path d="M12 28c0-8 3-13 8-13s8 5 8 13"/><path d="M16 30c0-6 1-10 4-10s4 4 4 10"/><path d="M20 24v10"/><path d="M5 20c2-8 8-13 15-13s13 5 15 13"/></g></svg><span class="fid">ملف رقم #00${i+1}</span><span class="ce">${ICON(i)}</span><span class="cn">${esc(s.n)}</span><span class="cl">${esc(s.s.split(': ')[1]||s.s)}</span>${l?'<span class="stamp">🔒 سري</span>':b!==null?`<span class="stamp">✔ حُلّت ${b}/${NQ(i)}</span>`:'<span class="stamp inv">🔎 قيد التحقيق</span>'}</button>`}).join('')}</div></div>`}).join('');
+  document.querySelectorAll('.case').forEach(b=>b.onclick=()=>pick(+b.dataset.s));head();requestAnimationFrame(strings)}
+// خيوط حمراء تربط دبابيس القضايا على لوح الفلين
+function strings(){const sv=$('strings'),bw=sv.parentElement.getBoundingClientRect();let d='';
+  [PART[0],PART[1]].forEach(P=>{const pts=P.map(i=>{const e=document.querySelector(`.case[data-s="${i}"]`);if(!e)return null;const r=e.getBoundingClientRect();return [r.left+r.width/2-bw.left,r.top+12-bw.top]}).filter(Boolean);
+    [[0,1],[2,3],[1,3]].forEach(([a,b])=>{if(!pts[a]||!pts[b])return;const [x1,y1]=pts[a],[x2,y2]=pts[b];if(Math.abs(y1-y2)<20)d+=`M${x1} ${y1} Q${(x1+x2)/2} ${Math.max(y1,y2)+16} ${x2} ${y2} `})});
+  sv.setAttribute('viewBox',`0 0 ${bw.width} ${bw.height}`);sv.innerHTML=`<path d="${d}" fill="none" stroke="#c81e1e" stroke-width="2.5" stroke-linecap="round" opacity=".85"/>`}
+window.addEventListener('resize',()=>requestAnimationFrame(strings));
+function pick(i){if(!S.name){openM('mName');return}if(!isOpen(i)){face('w');say(`🔒 القضية ${i+1} سرية. حلّي القضية ${i} «${ST[i-1].n}» أولًا لتُفتح.`);sNo();return}cur=i;face('n');say(`افتحي ملف ${ST[i].n}! هنا نتعلم: ${ST[i].s.split(': ')[1]}.`);Q=null;drawHome();tone([[700,.06]]);toQuiz()}
+const toQuiz=()=>{if(innerWidth<=900)$('quiz').scrollIntoView({behavior:'smooth',block:'start'})};
+function drawHome(){drawScene();const s=ST[cur],b=S.best[cur],rs=!!(S.cur&&S.cur.s===cur&&S.cur.n===NQ(cur)&&S.cur.i>0&&S.cur.i<NQ(cur));
+  $('quiz').innerHTML=`<div class="qtop"><span class="stp">${ICON(cur,22)} ${esc(s.n)}</span><span class="qb">${esc(s.s)}</span></div>
+  <p class="qt intro">${b===null?'🔎 ملف القضية مفتوح! في هذه القضية '+NQ(cur)+' أسئلة، وكل إجابة صحيحة دليل جديد في حقيبتكِ 🔎':`نتيجتكِ في هذه القضية: ${b} من ${NQ(cur)}. يمكنكِ إعادة التحقيق لتحسينها.`}</p>
+  <div class="prevc">${codeHTML(CARDS[cur].c)}</div>
+  ${rs?`<div class="hbox">📌 توقفتِ عند السؤال ${S.cur.i+1} من ${NQ(cur)}، ومعكِ ${S.cur.sc} ${S.cur.sc===1?'دليل':'أدلة'} حتى الآن.</div>`:''}
+  <div class="foot"><button class="px-btn" id="goCard">📘 البطاقة الذكية</button><button class="px-btn" style="background:var(--blue);color:#fff" id="goLab">🧪 مختبر الدرس</button>${rs?'<button class="px-btn" id="go">↺ ابدئي من جديد</button><button class="px-btn" style="background:var(--green);color:#fff" id="goR">▶ أكملي التحقيق</button>':'<button class="px-btn" style="background:var(--green);color:#fff" id="go">🔍 ابدئي التحقيق</button>'}</div>`;
+  $('go').onclick=()=>startSt(cur);if($('goR'))$('goR').onclick=()=>startSt(cur,true);$('goLab').onclick=()=>openLab(cur);$('goCard').onclick=()=>openM('mCard')}
+function drawCard(){const c=CARDS[cur];$('tC').textContent='📘 البطاقة الذكية: '+c.t;
+  $('cardBody').innerHTML=`<div class="tabs2">${CARDS.map((x,i)=>`<button class="px-btn${i===cur?' on':''}" data-cd="${i}" style="min-height:36px;font-size:.82rem">${ICON(i,20)} ${i+1}</button>`).join('')}</div><ul class="card-p">${c.p.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>${codeHTML(c.c)}`;
+  document.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{cur=+b.dataset.cd;drawCard();if(!Q)drawHome()})}
+
+// الأسئلة
+const TYP={'':'اختاري الإجابة الصحيحة',tf:'صح أم خطأ؟',ord:'رتّبي بالضغط على العناصر بالترتيب',bug:'🐞 اكتشفي الخطأ: اضغطي على السطر'};const KEYS=['أ','ب','ج','د'];
+function mkO(q){const t=q[4]||'';if(t==='bug')return [];if(t==='tf')return ['صح','خطأ'].map(x=>({t:x,ok:x===q[2][0]}));if(t==='ord'){let o;do{o=shuf(q[2].map((x,k)=>({t:x,k})))}while(o.every((x,k)=>x.k===k));return o}return shuf(q[2].map((x,k)=>({t:x,ok:k===0,x:k})))}
+// ترتيب الخيارات يُحفظ أرقامًا فقط (حجم صغير)، ويُعاد بناؤه عند الإكمال
+const packO=(o)=>o.map(a=>a.map(x=>x.k!==undefined?x.k:x.x!==undefined?x.x:(x.ok?1:0)));
+function unpackO(perm,co,s){return perm.map((qi,p)=>{const q=ST[s].qs[qi],t=q[4]||'',ix=co&&co[p];if(t==='bug')return [];if(t==='tf')return mkO(q);if(!Array.isArray(ix)||ix.length!==q[2].length)return mkO(q);return ix.map(k=>t==='ord'?{t:q[2][k],k}:{t:q[2][k],ok:k===0,x:k})})}
+// تلميحات قصيرة لكل درس (تُستخدم في التلميح وفي تقرير الإغلاق)
+const TIPS=['تذكّري: == للمقارنة و= للإسناد، وand تحتاج العبارتين صحيحتين، وor تكفيها واحدة.','تذكّري: بعد الشرط نقطتان (:)، والعبارة التابعة بمسافة بادئة.','تذكّري: الشروط تُفحص من الأعلى، وأول شرط يتحقق يُنفّذ ويُتجاوز الباقي.','تذكّري: المسافة البادئة هي التي تحدد الشرط الذي تنتمي إليه كل عبارة.','تذكّري: الحد الأخير في range لا يدخل، وwhile تحتاج أمرًا يغيّر الشرط.','تذكّري: الداخلية تكتمل لكل تكرار من الخارجية، والعدد = الخارجية × الداخلية.','تذكّري: def للتعريف، والاستدعاء بالاسم والأقواس، وreturn تعيد القيمة.','تذكّري: value للقيمة، وiter_rows للصفوف، وiter_cols للأعمدة.'];
+const cq=()=>ST[Q.s].qs[Q.perm[Q.i]];
+// حفظ مكان الطالبة داخل القضية لتكمل لاحقًا من نفس السؤال
+function keep(){if(!Q)return;S.cur={s:Q.s,i:Q.res[Q.i]!==undefined?Q.i+1:Q.i,sc:Q.sc,res:Q.res,bag:Q.bag,perm:Q.perm,co:packO(Q.o),h:Q.h,n:NQ(Q.s)};save()}
+function startSt(i,resume){const c=S.cur;
+  if(resume&&c&&c.s===i&&c.n===NQ(i)&&Array.isArray(c.perm)){Q={s:i,i:c.i,sc:c.sc,res:c.res||[],bag:c.bag||[],pick:[],perm:c.perm,o:unpackO(c.perm,c.co,i),h:c.h||[]};say(`أهلًا بعودتكِ! نكمل من السؤال ${Q.i+1} 🔎`)}
+  else{const perm=shuf(ST[i].qs.map((_,k)=>k));Q={s:i,i:0,sc:0,res:[],bag:[],pick:[],perm,o:perm.map(k=>mkO(ST[i].qs[k])),h:[]};S.cur=null;say('ركّزي يا محققة، كل إجابة صحيحة دليل جديد 🔎')}
+  face('n');keep();if(Q.i>=NQ(i)){endSt();return}drawQ();toQuiz()}
+const bagH=n=>Q.bag.length?Q.bag.map((b,k)=>`<span class="${n&&k===Q.bag.length-1?'new':''}">${b}</span>`).join(''):'<i>فارغة، أجيبي لتجمعي الأدلة!</i>';
+function drawQ(){const st=ST[Q.s],q=cq(),t=q[4]||'',o=Q.o[Q.i];Q.pick=[];let body;
+  if(t==='tf')body=`<div class="chs tf">${o.map((x,k)=>`<button class="px-btn ch tfb ${k?'f':'t'}" data-k="${k}"><span class="tfi">${k?'✘':'✔'}</span><span>${x.t}</span></button>`).join('')}</div>`;
+  else if(t==='ord')body=`<div class="ordw"><div class="ordp">${o.map((x,k)=>`<button class="px-btn och${isCode(x.t)?' cd':''}" data-o="${k}">${isCode(x.t)?arw(x.t):esc(x.t)}</button>`).join('')}</div><div class="ordl" id="ordL"></div><div><button class="px-btn" id="ordU">↺ ابدئي الترتيب من جديد</button></div></div>`;
+  else if(t==='bug')body=`<pre class="code bugc">${q[1].split('\n').map((l,i)=>`<button class="ln bl" data-l="${i}" aria-label="السطر ${i+1}"><span class="lno">${i+1}</span>${hlLine(l)}</button>`).join('')}</pre>`;
+  else body=`<div class="chs">${o.map((x,k)=>`<button class="px-btn ch" data-k="${k}"><span class="key">${KEYS[k]}</span>${OT(x.t)}</button>`).join('')}</div>`;
+  $('quiz').innerHTML=`<div class="qtop"><span class="stp">${ICON(Q.s,22)} ${esc(st.n)}</span><span class="qb">السؤال ${Q.i+1} من ${st.qs.length}</span></div>
+  <div class="dots">${st.qs.map((_,k)=>`<i class="${Q.res[k]===true?'ok':Q.res[k]===false?'no':k===Q.i?'now':''}"></i>`).join('')}</div>
+  <div class="bag">🧾 حِرز الأدلة: <span id="bagI">${bagH(0)}</span></div>
+  <div class="qrow"><span class="qtype">${TYP[t]}</span><button class="px-btn hintb" id="hint" title="التلميح يكلّفكِ دليل هذا السؤال">💡 تلميح المحققة <small>(يكلّف دليلًا)</small></button></div>
+  <p class="qt">${ic(q[0])}</p>${q[1]&&t!=='bug'?codeHTML(q[1]):''}
+  ${body}<div id="hb"></div><div id="fb"></div>
+  <div class="foot"><button class="px-btn" id="toH">⬅ حفظ والعودة لملف القضية</button><button class="px-btn hide" style="background:var(--gold)" id="nx">${Q.i<st.qs.length-1?'السؤال التالي ⬅':'إغلاق القضية 🏁'}</button></div>`;
+  document.querySelectorAll('.ch').forEach(b=>b.onclick=()=>ans(+b.dataset.k));
+  document.querySelectorAll('.bl').forEach(b=>b.onclick=()=>bugAns(+b.dataset.l));
+  if(t==='ord'){drawOrd();document.querySelectorAll('.och').forEach(b=>b.onclick=()=>ordPick(b));
+    $('ordU').onclick=()=>{if(Q.res[Q.i]!==undefined)return;Q.pick=Q.h[Q.i]?[Q.pick[0]]:[];document.querySelectorAll('.och').forEach(b=>{if(Q.pick.includes(+b.dataset.o))return;b.disabled=false;b.classList.remove('used')});drawOrd()}}
+  $('hint').onclick=useHint;if(Q.h[Q.i])applyHint(false);
+  $('toH').onclick=()=>{keep();Q=null;drawHome()};$('nx').onclick=()=>{Q.i++;keep();Q.i<st.qs.length?drawQ():endSt();toQuiz()}}
+function ordPick(b){if(b.disabled)return;const o=Q.o[Q.i];b.disabled=true;b.classList.add('used');Q.pick.push(+b.dataset.o);tone([[480+Q.pick.length*90,.06]]);drawOrd();if(Q.pick.length===o.length)ordCheck()}
+// تلميح المحققة: يساعد دون أن يكشف الجواب، ويكلّف دليل هذا السؤال
+function useHint(){if(Q.res[Q.i]!==undefined||Q.h[Q.i])return;Q.h[Q.i]=true;tone([[520,.08],[700,.1]]);face('n');say('هذا تلميحي لكِ يا محققة 💡 فكّري جيدًا!');applyHint(true);keep()}
+function applyHint(first){const q=cq(),t=q[4]||'',o=Q.o[Q.i];$('hint').disabled=true;$('hint').innerHTML='💡 استخدمتِ التلميح';let msg='';
+  if(t==='tf')msg=TIPS[Q.s];
+  else if(t==='ord'){msg='وضعنا لكِ الخطوة الأولى في مكانها الصحيح.';const k0=o.findIndex(x=>x.k===0),b=document.querySelector(`.och[data-o="${k0}"]`);if(first&&b&&!Q.pick.length)ordPick(b);else if(b&&!b.disabled&&!Q.pick.length)ordPick(b)}
+  else if(t==='bug'){const c=+q[2][0]-1,n=q[1].split('\n').length;let other=(c+1+Math.floor((Q.perm[Q.i]*7)%Math.max(1,n-1)))%n;if(other===c)other=(c+1)%n;document.querySelectorAll('.bl').forEach((b,j)=>{if(j!==c&&j!==other){b.disabled=true;b.classList.add('dim')}});msg='الخطأ في أحد السطرين الواضحين.'}
+  else{const wr=o.map((x,k)=>[x,k]).filter(([x])=>!x.ok).map(([,k])=>k);const out=wr.slice(0,2);document.querySelectorAll('.ch').forEach(b=>{if(out.includes(+b.dataset.k)){b.disabled=true;b.classList.add('gone')}});msg='استبعدنا خيارين خاطئين.'}
+  $('hb').innerHTML=`<div class="hbox">💡 ${ic(msg)}</div>`}
+function drawOrd(){const o=Q.o[Q.i];$('ordL').innerHTML=Q.pick.length?Q.pick.map((p,n)=>`<span class="ost"><b>${n+1}</b><span class="${isCode(o[p].t)?'cd':''}">${isCode(o[p].t)?arw(o[p].t):esc(o[p].t)}</span></span>`).join(''):'<span class="oh">اضغطي على العناصر أعلاه بالترتيب، وستظهر هنا ⬇</span>'}
+function ordCheck(){const o=Q.o[Q.i],ok=Q.pick.every((p,n)=>o[p].k===n);document.querySelectorAll('.ost').forEach((e,n)=>e.classList.add(o[Q.pick[n]].k===n?'ok':'no'));document.querySelectorAll('.och').forEach(b=>b.disabled=true);$('ordU').disabled=true;
+  fin(ok,ok?'':'الترتيب الصحيح: '+cq()[2].map((s,n)=>(n+1)+') '+s.trim()).join(' ← '))}
+function bugAns(i){const c=+cq()[2][0]-1;document.querySelectorAll('.bl').forEach((b,j)=>{b.disabled=true;if(j===c)b.classList.add('ok');else if(j===i)b.classList.add('no')});fin(i===c,'')}
+function ans(k){const o=Q.o[Q.i];document.querySelectorAll('.ch').forEach((b,j)=>{b.disabled=true;if(o[j].ok)b.classList.add('ok');else if(j===k)b.classList.add('no')});fin(o[k].ok,'')}
+function fin(ok,extra){const q=cq(),hinted=!!Q.h[Q.i];Q.res[Q.i]=ok;$('hint').disabled=true;
+  if(ONLINE)ANSQ.push([Q.s,Q.perm[Q.i],ok?1:0,q[0].slice(0,80)]);
+  if(ok&&!hinted){Q.sc++;const it=ITEMS[Q.s];Q.bag.push(it[Q.bag.length%it.length]);sOk();face('h');say(['أحسنتِ! دليل جديد 🔎','تحقيق ذكي!','ممتاز يا محققة!','صحيح، أنتِ مبدعة!'][Q.i%4])}
+  else if(ok){sOk();face('h');say('إجابة صحيحة بمساعدة التلميح 💡')}else{sNo();face('w');say('لا بأس! اقرئي الشرح وتذكّري 💡')}
+  $('bagI').innerHTML=bagH(ok&&!hinted);
+  $('fb').innerHTML=`<div class="fb ${ok?'ok':'no'}">${ok&&!hinted?'<span class="vst">دليل مؤكَّد ✔</span> أضفنا دليلًا إلى حِرز الأدلة.':ok?'<span class="vst">صحيح بتلميح 💡</span> إجابة صحيحة، لكن التلميح كلّفكِ دليل هذا السؤال.':'<span class="vst">دليل مضلِّل ✘</span>'} ${ic(q[3])}${extra?'<br>'+ic(extra):''}</div>`;
+  keep();$('nx').classList.remove('hide');$('nx').focus()}
+function party(i){const p=document.createElement('div');p.className='party';p.setAttribute('aria-hidden','true');const it=ITEMS[i].concat(['⭐','🎉']);
+  for(let k=0;k<24;k++){const s=document.createElement('span');s.textContent=it[k%it.length];s.style.left=(Math.random()*96)+'%';s.style.animationDelay=(Math.random()*.7)+'s';p.appendChild(s)}
+  document.body.appendChild(p);setTimeout(()=>p.remove(),2800)}
+function endSt(){const i=Q.s;S.cur=null;if(S.best[i]===null||Q.sc>S.best[i])S.best[i]=Q.sc;save();sWin();party(i);face('h');const n=doneN(),fin=allDone(),newAll=fin&&!S.at[0],opened=i<7&&S.best[i+1]===null;if(newAll){S.at[0]=Date.now();save()}
+  say(newAll?'🎉 حللتِ القضايا الثماني كلها! شهادة المحققة الخبيرة جاهزة 🏆':opened?`🔓 فُتح ملف القضية التالية: ${ST[i+1].n}!`:MSG[Math.min(n,8)]);
+  const nx=S.best.findIndex(b=>b===null);if(nx>=0)cur=nx;drawScene();
+  const g=Q.sc/NQ(i),star=g>=.9?3:g>=.7?2:g>=.5?1:0,qs=ST[i].qs,miss=Q.perm.map((qi,k)=>[qs[qi],k]).filter(([q,k])=>Q.res[k]===false),hints=Q.h.filter(Boolean).length;
+  const corr=q=>q[4]==='bug'?'السطر '+q[2][0]:q[4]==='ord'?q[2].map(x=>x.trim()).join(' ← '):q[2][0];
+  const tip=TIPS[i];
+  const fbk=g===1?'تحقيق مثالي! حللتِ القضية بلا أي دليل مضلِّل، أنتِ محققة خبيرة 🕵️‍♀️':g>=.9?'تحقيق ممتاز! أدلة قليلة فاتتكِ، راجعيها تحت لتكتمل القضية.':g>=.7?'تحقيق جميل! راجعي الأدلة التي فاتتكِ، ثم أعيدي التحقيق لتحصلي على الثلاث نجوم.':g>=.5?'بداية جيدة يا محققة، راجعي البطاقة الذكية والمختبر، ثم أعيدي التحقيق.':'لا بأس، كل محققة تتعلّم من الأدلة المضلِّلة. راجعي البطاقة الذكية وجرّبي المختبر ثم أعيدي التحقيق 💪';
+  face(g>=.7?'h':'w');say(newAll?'🎉 حللتِ القضايا الثماني كلها! شهادة المحققة الخبيرة جاهزة 🏆':fbk);
+  $('quiz').innerHTML=`<div style="text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center"><div class="closed">أُغلقت القضية</div><b style="font-size:1.2rem">${ICON(i,26)} تقرير إغلاق ${esc(ST[i].n)}</b><div style="font-size:2.2rem;font-weight:900" dir="ltr">${Q.sc} / ${NQ(i)}</div><div class="stars" aria-label="${star} من 3 نجوم">${[0,1,2].map(k=>`<span class="${k<star?'on':''}">★</span>`).join('')}</div><div style="font-size:1.4rem;letter-spacing:3px">${Q.bag.join('')}</div>${hints?`<p style="margin:0;font-weight:700;color:var(--mute)">💡 استخدمتِ ${hints} ${hints===1?'تلميحًا':hints===2?'تلميحين':'تلميحات'}.</p>`:''}${opened?'<p style="margin:0;font-weight:800">🔓 فُتح ملف القضية التالية.</p>':''}</div>
+  <div class="rpt"><div class="rph">${GLASS(30)}<div><b>ملاحظات المحققة «عدسة»</b><p>${esc(fbk)}</p></div></div>
+  ${miss.length?`<div class="rpm"><b>🔎 الأدلة التي فاتتكِ (${miss.length}):</b><ol>${miss.slice(0,6).map(([q,k])=>`<li><span>السؤال ${k+1}: ${ic(q[0].length>70?q[0].slice(0,70)+'…':q[0])}</span>${q[1]?`<bdi dir="ltr" class="rpc">${arw((l=>l.length>46?l.slice(0,46)+' …':l)(q[1].split('\n').filter(x=>x.trim()).map(x=>x.trim()).join(' ; ')))}</bdi>`:''}<span class="rpa">✔ الصحيح: ${isCode(corr(q))?`<bdi dir="ltr" class="ic">${arw(corr(q))}</bdi>`:ic(corr(q))}</span></li>`).join('')}</ol>${miss.length>6?`<small>و${miss.length-6} أدلة أخرى.</small>`:''}</div>`:''}
+  <p class="rpt-tip">💡 ${ic(tip)}</p>
+  ${miss.length?'<div class="rpb"><button class="px-btn" id="fCard">📘 البطاقة الذكية</button><button class="px-btn" style="background:var(--blue);color:#fff" id="fLab">🧪 مختبر الدرس</button></div>':''}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px"><button class="px-btn" id="rep">🔁 أعيدي التحقيق</button>${fin?'<button class="px-btn" style="background:var(--gold)" id="gc2">🏆 اعرضي شهادتكِ</button>':''}${nx>=0&&nx!==i?`<button class="px-btn" style="background:var(--green);color:#fff" id="gn">القضية التالية: ${esc(ST[cur].n)} ⬅</button>`:''}</div>`;
+  if($('fCard'))$('fCard').onclick=()=>{cur=i;openM('mCard')};if($('fLab'))$('fLab').onclick=()=>openLab(i);
+  $('rep').onclick=()=>startSt(i);if($('gc2'))$('gc2').onclick=()=>{cPart=2;openM('mCert')};if($('gn'))$('gn').onclick=()=>{Q=null;drawHome()}}
+
+// الشهادة
+const grade=(p,t)=>p>=t*.9?'ممتاز':p>=t*.75?'جيد جدًا':p>=t*.6?'جيد':'واصلي التدريب';
+let cPart=2;const certDone=()=>allDone(),certPts=()=>pts(),certMax=()=>TOT,certAt=()=>S.at[0];
+// العلامة المائية (48 بت): تزامن 1110 (4) + رقم الشهادة (2) + دقائق الإنجاز منذ 2026/1/1 (21) + النقاط (7) + رمز تحقق من الاسم (14)
+const WMS='rm-python8-1448',WT=[[240,220,160],[226,201,138]],WA=3;
+const fnv=s=>{let h=0x811c9dc5;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h};
+const toB=(v,n)=>Array.from({length:n},(_,i)=>(v>>(n-1-i))&1);
+function drawWM(){const k=cPart,m=Math.max(0,Math.floor((certAt(k)-Date.UTC(2026,0,1))/60000))&0x1FFFFF,p=certPts(k),mac=fnv(`${S.name.trim()}|${k+1}|${p}|${m}|${WMS}`)&0x3FFF;
+  const bits=[1,1,1,0,...toB(k,2),...toB(m,21),...toB(p,7),...toB(mac,14)];
+  const cells=bits.map((b,k)=>{const t=WT[(k+Math.floor(k/24))%2],c=d=>`rgb(${t.map(x=>x+d).join(',')})`;return (b?[WA,-WA]:[-WA,WA]).map(d=>`<i style="background:${c(d)}"></i>`).join('')}).join('');
+  ['wm1','wm2'].forEach(id=>{const e=$(id);e.innerHTML=cells;e.style.width='86%';e.style.gridTemplateColumns='';
+    requestAnimationFrame(()=>{const cw=Math.max(4,Math.floor(e.clientWidth/48));if(e.clientWidth){e.style.width=(cw*48)+'px';e.style.gridTemplateColumns=`repeat(48,${cw}px)`}})})}
+window.addEventListener('resize',()=>{if($('mCert').classList.contains('open')&&!$('cBox').classList.contains('hide'))drawWM()});
+const PFOR='لحلّها القضايا الثماني كاملة في مختبر التحقيق البرمجي، وإتمامها دروس الوحدة الثالثة (البرمجة مع بايثون) للصف الثاني المتوسط بنجاح';
+function drawCert(){cPart=2;
+  if(!certDone()){$('cBox').classList.add('hide');$('cLock').classList.remove('hide');
+    $('cLock').innerHTML=`<div style="font-size:2rem">🔒</div><b>شهادة المحققة الخبيرة تظهر بعد حلّ القضايا الثماني كلها.</b><p>حللتِ ${doneN()} من 8 قضايا.${doneN()<8?' القضية التالية: '+esc(ST[S.best.findIndex(b=>b===null)].n)+'.':''}</p>`;return}
+  if(!S.at[0]){S.at[0]=Date.now();save()}
+  $('cLock').classList.add('hide');$('cBox').classList.remove('hide');$('cnm').value=S.name;$('cName').textContent=S.name;
+  $('cMedal').textContent='🏆';$('cPart').textContent='شهادة المحققة الخبيرة (الدروس 1 إلى 8)';$('cFor').textContent=PFOR;
+  $('cert').classList.add('grand');
+  const p=certPts(),t=certMax();$('cPts').textContent=p+' من '+t;$('cGr').textContent=grade(p,t);drawWM();
+  const at=new Date(certAt());let d;try{d=at.toLocaleString('ar-SA',{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'})}catch(e){d=at.toLocaleString()}$('cDt').textContent=d}
+$('saveNm').onclick=()=>{const v=$('cnm').value.trim();if(!v||v===S.name)return;S.name=v;save();head();drawCert()};
+let againArm=0;$('again').onclick=()=>{if(!againArm){againArm=1;$('again').textContent='⚠️ متأكدة؟ سيُمسح تقدّمكِ كله. اضغطي مرة أخرى';$('again').style.background='var(--red)';$('again').style.color='#fff';setTimeout(()=>{againArm=0;$('again').textContent='🗑️ ابدئي التحقيق من جديد';$('again').style.background='#fff';$('again').style.color=''},4000);return}
+  againArm=0;S.best=Array(8).fill(null);S.at=[null,null];S.cur=null;if(ONLINE&&PIN)api('reset',{key:S.key,pin:PIN}).catch(()=>{});save();cur=0;Q=null;closeM();face('n');say(MSG[0]);drawHome()};
+
+// ===== المختبرات =====
+const LT=new Set(),later=(f,ms)=>{const t=setTimeout(()=>{LT.delete(t);f()},ms);LT.add(t)};
+const stopLabs=()=>{LT.forEach(clearTimeout);LT.clear()};
+const LABN=[['🧩 مختبر المعاملات','الدرس الأول'],['🚪 مختبر جملة if','الدرس الثاني'],['🔀 مختبر اتخاذ القرار','الدرس الثالث'],['📦 مختبر الشروط المتداخلة','الدرس الرابع'],['👣 مختبر الحلقات','الدرس الخامس'],['⏰ مختبر الأنماط والحلقات المتداخلة','الدرس السادس'],['⚙️ مختبر آلة الدوال','الدرس السابع'],['📊 مختبر ملف إكسل','الدرس الثامن']];
+$('hub').innerHTML=LABN.map(([n,l],i)=>`<button class="px-btn" data-lab="${i}" style="flex-direction:row;align-items:center;justify-content:flex-start">${ICON(i,36)}<span style="display:flex;flex-direction:column"><span>${n.split(' ').slice(1).join(' ')}</span><small>${l}</small></span></button>`).join('');
+document.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>openLab(+b.dataset.lab));
+function openLab(i){openM('mLab');$('tL').textContent='🧪 '+LABN[i][0]+' · '+LABN[i][1];$('labBody').innerHTML=LAB[i].h;LAB[i].init()}
+const num=(id,d=0)=>{const v=parseInt($(id).value,10);return isNaN(v)?d:v};
+const OUTBOX=(id='lo')=>`<div><div class="outh">🖥️ نافذة التشغيل (الناتج)</div><div class="outp" id="${id}"></div></div>`;
+const CODEBOX=(id='lc')=>`<div><div class="outh">📄 المقطع البرمجي</div><div id="${id}"></div></div>`;
+const LEG='<p class="note" style="font-size:.85rem;color:var(--mute);margin:0">🟨 سطر يُفحص فيه شرط · 🟩 سطر نُفّذ · الأسطر الباهتة لم تُنفّذ</p>';
+// تشغيل خطوة بخطوة: كل خطوة {l:رقم السطر, c:'hit'|'chk'|'skip', o:ناتج, er:خطأ}
+function animRun(code,steps,note,cid='lc',oid='lo'){stopLabs();const mk={};$(cid).innerHTML=codeHTML(code,mk);$(oid).innerHTML='';if(note)$(note[0]).textContent='⏳ يعمل المقطع…';
+  steps.forEach((s,n)=>later(()=>{if(s.l!=null)mk[s.l]=s.c;$(cid).innerHTML=codeHTML(code,mk);if(s.o!=null){$(oid).insertAdjacentHTML('beforeend',`<span class="ol${s.er?' er':''}">${esc(s.o)}</span>`);tone([[s.er?200:600,.05]])}
+    if(n===steps.length-1&&note){$(note[0]).textContent=note[1]}},s.c==='skip'?60*(n+1):320*(n+1)))}
+const RUNB=(id='lr')=>`<button class="px-btn" style="background:var(--green);color:#fff" id="${id}">▶ شغّلي المقطع</button>`;
+const TF=v=>`<span class="${v?'T':'F'}">${v?'True':'False'}</span>`;
+// سلسلة if/elif/else: conds=[[سطر الشرط, القيمة, سطر العبارة, الناتج]], els=[سطر else, سطر العبارة, الناتج]
+function chain(conds,els){const st=[];let done=false;
+  conds.forEach(([cl,v,bl,o])=>{if(done){st.push({l:cl,c:'skip'},{l:bl,c:'skip'});return}st.push({l:cl,c:'chk'});if(v){st.push({l:bl,c:'hit',o});done=true}else st.push({l:bl,c:'skip'})});
+  if(els){if(done)st.push({l:els[0],c:'skip'},{l:els[1],c:'skip'});else st.push({l:els[0],c:'chk'},{l:els[1],c:'hit',o:els[2]})}
+  return st}
+
+const LAB=[
+// 1) المعاملات
+{h:`<p style="margin:0;font-weight:700">غيّري قيمتي a وb، وجرّبي قيم A وB، وشاهدي النتائج True أو False مباشرة.</p>
+<div class="lgrid"><div><div class="lrow"><label for="oa" dir="ltr">a =</label><input id="oa" class="lin" type="number" value="5"><label for="ob" dir="ltr">b =</label><input id="ob" class="lin" type="number" value="6"></div><div class="outh" style="margin-top:8px">المعاملات الشرطية</div><table class="tt" id="otc"></table></div>
+<div><div class="lrow"><bdi dir="ltr">A =</bdi> <button class="px-btn tog" id="oA">True</button> <bdi dir="ltr">B =</bdi> <button class="px-btn tog" id="oB">False</button></div><div class="outh" style="margin-top:8px">المعاملات المنطقية</div><table class="tt" id="otl"></table></div></div>
+<p class="note" id="oN">💡 تذكّري: = للإسناد، و== للمقارنة.</p>`,
+ init(){let A=true,B=false;const draw=()=>{const a=num('oa'),b=num('ob');
+   $('otc').innerHTML='<tr><th>المعامل</th><th>العبارة</th><th>الناتج</th></tr>'+[['==','يساوي',a===b],['!=','لا يساوي',a!==b],['>','أكبر من',a>b],['<','أصغر من',a<b],['>=','أكبر من أو يساوي',a>=b],['<=','أصغر من أو يساوي',a<=b]].map(([o,n,v])=>`<tr><td>${n}</td><td class="cd">${a} ${o} ${b}</td><td>${TF(v)}</td></tr>`).join('');
+   $('oA').textContent=A?'True':'False';$('oB').textContent=B?'True':'False';$('oA').classList.toggle('on',A);$('oB').classList.toggle('on',B);
+   $('otl').innerHTML='<tr><th>العبارة</th><th>الناتج</th></tr>'+[['A and B',A&&B],['A or B',A||B],['not A',!A],['not B',!B],['(A or B) and (not False)',(A||B)&&true]].map(([e,v])=>`<tr><td class="cd">${e}</td><td>${TF(v)}</td></tr>`).join('')};
+  ['oa','ob'].forEach(i=>$(i).oninput=draw);$('oA').onclick=()=>{A=!A;tone([[600,.05]]);draw()};$('oB').onclick=()=>{B=!B;tone([[600,.05]]);draw()};draw()}},
+// 2) جملة if البسيطة
+{h:`<div class="lrow"><label for="ix">قيمة x:</label><input id="ix" class="lin" type="number" value="5"><label><input type="checkbox" id="iNo"> احذفي المسافة البادئة</label>${RUNB()}</div>
+<div class="lgrid">${CODEBOX()}${OUTBOX()}</div>${LEG}<p class="note" id="iN"></p>`,
+ init(){const code=()=>`x = ${num('ix')}\nif x > 0:\n${$('iNo').checked?'':'    '}print(x, "رقم موجب")\nprint("استمر في البرمجة")`;
+  const show=()=>{stopLabs();$('lc').innerHTML=codeHTML(code());$('lo').innerHTML='';$('iN').textContent='اضغطي «شغّلي المقطع».'};
+  ['ix','iNo'].forEach(i=>$(i).oninput=show);
+  $('lr').onclick=()=>{const x=num('ix');if($('iNo').checked){animRun(code(),[{l:1,c:'chk'},{l:2,c:'chk',o:'IndentationError: expected an indented block',er:true}],['iN','❌ بدون مسافة بادئة لا يعرف بايثون العبارات التابعة للشرط، فيظهر خطأ.']);return}
+   const v=x>0;animRun(code(),[{l:0,c:'hit'},{l:1,c:'chk'},v?{l:2,c:'hit',o:x+' رقم موجب'}:{l:2,c:'skip'},{l:3,c:'hit',o:'استمر في البرمجة'}],['iN',v?'✔ تحقق الشرط فنُفّذت العبارة التابعة له، ثم السطر الأخير لأنه خارج if.':'✘ لم يتحقق الشرط فتجاوزنا العبارة التابعة له، لكن السطر الأخير نُفّذ لأنه خارج if.'])};show()}},
+// 3) اتخاذ القرار
+{h:`<div class="tabs2"><button class="px-btn on" data-d="g">📝 الدرجات (if...elif)</button><button class="px-btn" data-d="t">🌡️ الطقس</button><button class="px-btn" data-d="p">➕ موجب أو سالب (if...else)</button></div>
+<div class="lrow"><label for="dv" id="dL">الدرجة g:</label><input id="dv" class="lin" type="number" value="6">${RUNB()}</div>
+<div class="lgrid">${CODEBOX()}${OUTBOX()}</div>${LEG}<p class="note" id="dN"></p>`,
+ init(){let m='g';const P={g:['الدرجة g:',6],t:['درجة الحرارة t:',22],p:['قيمة x:',-2]};
+  const code=v=>m==='g'?`g = ${v}\nif g<0 or g>10:\n    print("درجة غير صالحة")\nelif g>=8:\n    print("ممتاز")\nelif g>=5:\n    print("جيد جدا")\nelse:\n    print("اجتهد أكثر")`:m==='t'?`t = ${v}\nif t < 15:\n    print("طقس بارد")\nelif t <= 30:\n    print("طقس معتدل")\nelse:\n    print("طقس حار")`:`x = ${v}\nif x>0:\n    print(x,"رقم موجب")\nelse:\n    print(x,"رقم سالب أو صفر")`;
+  const show=()=>{stopLabs();$('lc').innerHTML=codeHTML(code(num('dv')));$('lo').innerHTML='';$('dN').textContent='غيّري القيمة ثم اضغطي «شغّلي المقطع».'};
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{m=b.dataset.d;document.querySelectorAll('[data-d]').forEach(x=>x.classList.toggle('on',x===b));$('dL').textContent=P[m][0];$('dv').value=P[m][1];show()});
+  $('dv').oninput=show;
+  $('lr').onclick=()=>{const v=num('dv');let st=[{l:0,c:'hit'}];
+   if(m==='g')st=st.concat(chain([[1,v<0||v>10,2,'درجة غير صالحة'],[3,v>=8,4,'ممتاز'],[5,v>=5,6,'جيد جدا']],[7,8,'اجتهد أكثر']));
+   else if(m==='t')st=st.concat(chain([[1,v<15,2,'طقس بارد'],[3,v<=30,4,'طقس معتدل']],[5,6,'طقس حار']));
+   else st=st.concat(chain([[1,v>0,2,v+' رقم موجب']],[3,4,v+' رقم سالب أو صفر']));
+   animRun(code(v),st,['dN','✔ فُحصت الشروط من الأعلى إلى الأسفل، وأول شرط تحقق نُفّذت عبارته وتُجووز الباقي.'])};show()}},
+// 4) الشروط المتداخلة
+{h:`<div class="tabs2"><button class="px-btn on" data-n="m">📅 فصول السنة</button><button class="px-btn" data-n="g">🎓 التقدير بالأحرف</button></div>
+<div class="lrow"><label for="nv" id="nL">رقم الشهر:</label><input id="nv" class="lin" type="number" value="4">${RUNB()}</div>
+<div class="lgrid">${CODEBOX()}${OUTBOX()}</div>${LEG}<p class="note" id="nN"></p>`,
+ init(){let m='m';
+  const code=v=>m==='m'?`month = ${v}\nif month<1 or month>12:\n    print("رقم الشهر خاطئ")\nelse:\n    if month>=9 and month<=11:\n        print("فصل الخريف")\n    elif month==12 or month>=1 and month<=2:\n        print("فصل الشتاء")\n    elif month>=3 and month<=5:\n        print("فصل الربيع")\n    else:\n        print("فصل الصيف")`:`g = ${v}\nif g>10:\n    print("نجحت في الاختبار.")\n    if g<=15:\n        print("حصلت على C.")\n    elif g<=17:\n        print("حصلت على B.")\n    else:\n        print("حصلت على A.")\nelse:\n    print("لم تنجح في الاختبار.")`;
+  const show=()=>{stopLabs();$('lc').innerHTML=codeHTML(code(num('nv')));$('lo').innerHTML='';$('nN').textContent='غيّري القيمة ثم اضغطي «شغّلي المقطع».'};
+  document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{m=b.dataset.n;document.querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('on',x===b));$('nL').textContent=m==='m'?'رقم الشهر:':'الدرجة g (من 20):';$('nv').value=m==='m'?4:16;show()});
+  $('nv').oninput=show;
+  $('lr').onclick=()=>{const v=num('nv');let st=[{l:0,c:'hit'}],nt;
+   if(m==='m'){const bad=v<1||v>12;st.push({l:1,c:'chk'});
+     if(bad){st.push({l:2,c:'hit',o:'رقم الشهر خاطئ'});for(let l=3;l<=11;l++)st.push({l,c:'skip'});nt='✔ تحقق الشرط الخارجي، فلم نصل إلى الشروط الداخلية أبدًا.'}
+     else{st.push({l:2,c:'skip'},{l:3,c:'hit'});st=st.concat(chain([[4,v>=9&&v<=11,5,'فصل الخريف'],[6,v===12||(v>=1&&v<=2),7,'فصل الشتاء'],[8,v>=3&&v<=5,9,'فصل الربيع']],[10,11,'فصل الصيف']));nt='✔ لم يتحقق الشرط الخارجي، فدخلنا else وفُحصت الشروط المتداخلة داخلها.'}}
+   else{st.push({l:1,c:'chk'});
+     if(v>10){st.push({l:2,c:'hit',o:'نجحت في الاختبار.'});st=st.concat(chain([[3,v<=15,4,'حصلت على C.'],[5,v<=17,6,'حصلت على B.']],[7,8,'حصلت على A.']));st.push({l:9,c:'skip'},{l:10,c:'skip'});nt='✔ تحقق الشرط الخارجي، ثم فُحصت الشروط الداخلية لتحديد التقدير.'}
+     else{for(let l=2;l<=8;l++)st.push({l,c:'skip'});st.push({l:9,c:'chk'},{l:10,c:'hit',o:'لم تنجح في الاختبار.'});nt='✔ لم يتحقق الشرط الخارجي، فلم تُفحص الشروط الداخلية ونُفّذت else الخارجية.'}}
+   animRun(code(v),st,['nN',nt])};show()}},
+// 5) الحلقات
+{h:`<div class="tabs2"><button class="px-btn on" data-l="f"><bdi dir="ltr">for</bdi>&nbsp;و&nbsp;<bdi dir="ltr">range()</bdi></button><button class="px-btn" data-l="w"><bdi dir="ltr">while</bdi>&nbsp;الشرطية</button></div>
+<div id="lF" class="lrow" dir="ltr" style="justify-content:flex-end"><span class="cd" style="font-family:Consolas,monospace;direction:ltr">range(</span><input id="la" class="lin" type="number" value="1" aria-label="البداية"><input id="lb" class="lin" type="number" value="10" aria-label="النهاية"><input id="ls" class="lin" type="number" value="2" aria-label="الخطوة"><span style="font-family:Consolas,monospace">)</span><small style="font-weight:700;color:var(--mute)">البداية، النهاية (غير مدرجة)، الخطوة</small></div>
+<div id="lW" class="lrow hide"><label for="wn">التوقف عند:</label><input id="wn" class="lin" type="number" value="5"><label for="wk">مقدار الزيادة:</label><input id="wk" class="lin" type="number" value="1"><label><input type="checkbox" id="wInf"> انسَي سطر الزيادة</label></div>
+<div class="lrow">${RUNB()}</div>
+<div class="lgrid">${CODEBOX()}${OUTBOX()}</div><p class="note" id="lN"></p>`,
+ init(){let m='f';
+  const code=()=>m==='f'?`for i in range(${num('la')}, ${num('lb')}, ${num('ls')}):\n    print(i)`:`i = 1\nwhile i <= ${num('wn')}:\n    print(i)\n${$('wInf').checked?'':`    i = i + ${num('wk',1)}\n`}print("انتهت الحلقة")`;
+  const show=()=>{stopLabs();$('lc').innerHTML=codeHTML(code());$('lo').innerHTML='';$('lN').textContent='اضغطي «شغّلي المقطع».'};
+  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{m=b.dataset.l;document.querySelectorAll('[data-l]').forEach(x=>x.classList.toggle('on',x===b));$('lF').classList.toggle('hide',m!=='f');$('lW').classList.toggle('hide',m!=='w');show()});
+  ['la','lb','ls','wn','wk','wInf'].forEach(i=>$(i).oninput=show);
+  $('lr').onclick=()=>{const st=[];let nt;
+   if(m==='f'){const a=num('la'),b=num('lb'),s=num('ls');
+     if(s===0){animRun(code(),[{l:0,c:'chk',o:'ValueError: range() arg 3 must not be zero',er:true}],['lN','❌ الخطوة لا يمكن أن تكون صفرًا.']);return}
+     const v=[];for(let i=a;s>0?i<b:i>b;i+=s){v.push(i);if(v.length>40)break}
+     v.slice(0,40).forEach(i=>{st.push({l:0,c:'chk'},{l:1,c:'hit',o:String(i)})});
+     if(!v.length){st.push({l:0,c:'chk'},{l:1,c:'skip'});nt='النطاق فارغ، فلم تُنفّذ الحلقة ولا مرة. جرّبي خطوة سالبة إذا كانت البداية أكبر من النهاية.'}
+     else nt=`✔ تكررت الحلقة ${v.length>40?'أكثر من 40':v.length} مرة. العداد بدأ من ${a}، وتوقف قبل الوصول إلى ${b}.`}
+   else{const n=num('wn'),k=num('wk',1),inf=$('wInf').checked||k<=0;let i=1,c=0;st.push({l:0,c:'hit'});
+     while(i<=n&&c<12){st.push({l:1,c:'chk'},{l:2,c:'hit',o:String(i)});if(!$('wInf').checked)st.push({l:3,c:'hit'});if(!$('wInf').checked)i+=k;c++}
+     const last=$('wInf').checked?3:4;
+     if(i<=n){st.push({l:1,c:'chk',o:'… حلقة لا نهائية! أوقفناها (Ctrl + C)',er:true});nt='❌ شرط الحلقة لا يصبح خطأ أبدًا، فهي حلقة لا نهائية. لا بد من أمر يغيّر قيمة i.'}
+     else{st.push({l:1,c:'chk'},{l:last,c:'hit',o:'انتهت الحلقة'});nt=c?`✔ تكررت الحلقة ${c} مرات، ثم أصبح الشرط خطأ فانتهت.`:'الشرط خطأ من البداية، فلم تُنفّذ الحلقة على الإطلاق.'}}
+   animRun(code(),st,['lN',nt])};show()}},
+// 6) الحلقات المتداخلة
+{h:`<div class="lrow"><label for="pt">النمط:</label><select id="pt" class="lsel"><option value="s">هرم النجوم</option><option value="r">الرقم يتكرر</option><option value="q">تسلسل الأرقام</option><option value="v">هرم مقلوب</option><option value="p">أزواج i و j</option></select>
+<label for="pn">عدد الصفوف:</label><input id="pn" class="lin" type="number" value="5" min="1" max="9"><span id="pJ" class="hide"><label for="pm">تكرارات الداخلية:</label> <input id="pm" class="lin" type="number" value="2" min="1" max="9"></span></div>
+<div class="lgrid">${CODEBOX()}<div><div class="outh">🖥️ نافذة التشغيل (الناتج)</div><div class="outp pat" id="lo"></div></div></div><p class="note" id="pN"></p>`,
+ init(){const draw=()=>{const t=$('pt').value,n=Math.max(1,Math.min(9,num('pn',5))),mm=Math.max(1,Math.min(9,num('pm',2)));$('pJ').classList.toggle('hide',t!=='p');let code,rows=[],inner=0;
+   if(t==='s'){code=`for i in range(0, ${n}):\n    for j in range(0, i+1):\n        print("*",end=" ")\n    print()`;for(let i=0;i<n;i++){rows.push(Array(i+1).fill('*').join(' '));inner+=i+1}}
+   else if(t==='r'){code=`for num in range(1, ${n+1}):\n    for j in range(num):\n        print(num,end=" ")\n    print()`;for(let k=1;k<=n;k++){rows.push(Array(k).fill(k).join(' '));inner+=k}}
+   else if(t==='q'){code=`for num in range(1, ${n+1}):\n    for j in range(1,num+1):\n        print(j,end=" ")\n    print()`;for(let k=1;k<=n;k++){rows.push(Array.from({length:k},(_,j)=>j+1).join(' '));inner+=k}}
+   else if(t==='v'){code=`for i in range(${n},0,-1):\n    for j in range(i):\n        print("*",end=" ")\n    print()`;for(let i=n;i>0;i--){rows.push(Array(i).fill('*').join(' '));inner+=i}}
+   else{code=`for i in range(${n}):\n    for j in range(${mm}):\n        print(i, j)`;for(let i=0;i<n;i++)for(let j=0;j<mm;j++)rows.push(i+' '+j);inner=n*mm}
+   $('lc').innerHTML=codeHTML(code);$('lo').textContent=rows.join('\n');
+   $('pN').textContent=t==='p'?`الحلقة الخارجية ${n} مرات × الداخلية ${mm} مرات = ${inner} سطرًا مطبوعًا.`:`الحلقة الخارجية تكررت ${n} مرات (عدد الصفوف)، والداخلية نفّذت الطباعة ${inner} مرة إجمالًا (الأعمدة في كل صف).`};
+  ['pt','pn','pm'].forEach(i=>$(i).oninput=draw);draw()}},
+// 7) الدوال
+{h:`<div class="lrow"><label for="fs">الدالة:</label><select id="fs" class="lsel" dir="ltr"><option value="f">f(x): return 5 * x</option><option value="sq">squareRoot(a): return a*a</option><option value="mx">printMax(a, b)</option><option value="hi">helloFunction(message="مرحبا")</option></select></div>
+<div class="lrow" id="fIn"></div>
+<div class="mach"><div class="mval" id="mIn">?</div><span class="ma">⬅</span><div class="mbox"><div style="font-size:1.4rem">⚙️</div><div id="fnNm" style="font-family:Consolas,monospace;direction:ltr"></div></div><span class="ma">⬅</span><div class="mval" id="mOut">?</div></div>
+<div class="lrow">${RUNB()}</div>
+<div class="lgrid">${CODEBOX()}${OUTBOX()}</div><p class="note" id="fN"></p>`,
+ init(){const inp=()=>{const t=$('fs').value;$('fIn').innerHTML=t==='f'?'<label for="fa" dir="ltr">x =</label><input id="fa" class="lin" type="number" value="6">':t==='sq'?'<label for="fa" dir="ltr">a =</label><input id="fa" class="lin" type="number" value="5">':t==='mx'?'<label for="fa" dir="ltr">a =</label><input id="fa" class="lin" type="number" value="3"><label for="fb" dir="ltr">b =</label><input id="fb" class="lin" type="number" value="4">':'<label for="fm">الرسالة:</label><input id="fm" class="lin" style="width:180px;direction:rtl" value="مرحبا من بايثون!"><label><input type="checkbox" id="fd"> استدعاء بدون وسيط</label>';
+   document.querySelectorAll('#fIn input').forEach(e=>e.oninput=show);show()};
+  const code=()=>{const t=$('fs').value;if(t==='f')return `def f(x):\n    return 5 * x\n\nprint(f(${num('fa')}))`;if(t==='sq')return `def squareRoot(a):\n    return a*a\n\nfinalNumber = squareRoot(${num('fa')})\nprint(finalNumber)`;
+   if(t==='mx')return `def printMax(a, b):\n    if a > b:\n        print(a, "هو الأكبر.")\n    elif a == b:\n        print(a, "يساوي", b)\n    else:\n        print(b, "هو الأكبر.")\n\nprintMax(${num('fa')}, ${num('fb')})`;
+   return `def helloFunction(message="مرحبا"):\n    print(message)\n\nhelloFunction(${$('fd').checked?'':'message="'+$('fm').value.replace(/"/g,'')+'"'})`};
+  const show=()=>{stopLabs();const t=$('fs').value;$('lc').innerHTML=codeHTML(code());$('lo').innerHTML='';$('mOut').textContent='?';
+   $('fnNm').textContent={f:'f',sq:'squareRoot',mx:'printMax',hi:'helloFunction'}[t];$('mIn').textContent=t==='mx'?num('fa')+', '+num('fb'):t==='hi'?($('fd').checked?'( )':$('fm').value):String(num('fa'));$('fN').textContent='اضغطي «شغّلي المقطع» لتشاهدي كيف تُستدعى الدالة.'};
+  $('fs').onchange=inp;
+  $('lr').onclick=()=>{const t=$('fs').value;let st,o,nt;
+   if(t==='f'){o=5*num('fa');st=[{l:0,c:'skip'},{l:3,c:'chk'},{l:0,c:'hit'},{l:1,c:'hit'},{l:3,c:'hit',o:String(o)}];nt='✔ استُدعيت الدالة بالوسيط '+num('fa')+'، فأعادت return القيمة '+o+'، ثم طبعتها print.'}
+   else if(t==='sq'){o=num('fa')*num('fa');st=[{l:0,c:'skip'},{l:3,c:'chk'},{l:0,c:'hit'},{l:1,c:'hit'},{l:3,c:'hit'},{l:4,c:'hit',o:String(o)}];nt='✔ أعادت الدالة القيمة '+o+' وأُسندت إلى finalNumber، ثم طُبعت.'}
+   else if(t==='mx'){const a=num('fa'),b=num('fb');o=a>b?a+' هو الأكبر.':a===b?a+' يساوي '+b:b+' هو الأكبر.';st=[{l:0,c:'skip'},{l:8,c:'chk'},{l:0,c:'hit'}].concat(chain([[1,a>b,2,a+' هو الأكبر.'],[3,a===b,4,a+' يساوي '+b]],[5,6,b+' هو الأكبر.']));st.push({l:8,c:'hit'});nt='✔ الوسيطان '+a+' و'+b+' انتقلا إلى المعاملين a وb داخل الدالة.'}
+   else{o=$('fd').checked?'مرحبا':$('fm').value.replace(/"/g,'');st=[{l:0,c:'skip'},{l:3,c:'chk'},{l:0,c:'hit'},{l:1,c:'hit',o},{l:3,c:'hit'}];nt=$('fd').checked?'✔ لم نمرر وسيطًا، فاستُخدمت القيمة الافتراضية «مرحبا».':'✔ مرّرنا رسالة، فحلّت محل القيمة الافتراضية.'}
+   animRun(code(),st,['fN',nt]);later(()=>{$('mOut').textContent=o;tone([[880,.08]])},320*st.length)};inp()}},
+// 8) إكسل
+{h:`<p style="margin:0;font-weight:700">ورقة العمل «arabic» من ملف تغذية تجريبي مبسّط (القيم لكل 100 جرام):</p>
+<div class="xlw"><table class="xl" id="xt"></table></div>
+<div class="tabs2"><button class="px-btn on" data-x="v">قيمة خلية</button><button class="px-btn" data-x="r">iter_rows</button><button class="px-btn" data-x="c">iter_cols</button><button class="px-btn" data-x="s">max_row و max_column</button></div>
+<div class="lrow" id="xIn"></div>
+<div class="lgrid">${CODEBOX()}${OUTBOX()}</div><p class="note" id="xN"></p>`,
+ init(){const COLS=['A','B','C','D'],D=[['الحقائق الغذائية','100 جرام','',''],['المكوّن','السعرات (kCal)','البروتين (g)','الدهون (g)'],['موز',89,1.1,0.3],['طماطم',18,0.9,0.2],['شوكولاتة',535,7.7,30],['خبز',265,9,3.2],['أرز',130,2.7,0.3],['حليب',61,3.3,3.3]];
+  let m='v',HL=new Set();
+  const tbl=()=>{$('xt').innerHTML='<tr><th></th>'+COLS.map(c=>`<th>${c}</th>`).join('')+'</tr>'+D.map((r,i)=>`<tr><td class="rh">${i+1}</td>${r.map((v,j)=>`<td class="${HL.has(COLS[j]+(i+1))?'hl':''}" style="direction:rtl">${esc(v)}</td>`).join('')}</tr>`).join('')};
+  const pre='import openpyxl\nwb = openpyxl.load_workbook("nutrition.xlsx")\nsheet_obj = wb["arabic"]\n';
+  const sel=(id,opts,v)=>`<select id="${id}" class="lsel">${opts.map(o=>`<option${o==v?' selected':''}>${o}</option>`).join('')}</select>`;
+  const inp=()=>{$('xIn').innerHTML=m==='v'?`<label for="xc">الخلية:</label>${sel('xc',COLS.flatMap(c=>[3,4,5,6,7,8].map(r=>c+r)),'B3')}`:m==='r'?`<label>min_row</label>${sel('x1',[3,4,5,6,7,8],3)}<label>max_row</label>${sel('x2',[3,4,5,6,7,8],3)}`:m==='c'?`<label>min_col</label>${sel('x1',[1,2,3,4],2)}<label>max_col</label>${sel('x2',[1,2,3,4],2)}`:'';
+   document.querySelectorAll('#xIn select').forEach(e=>e.onchange=run);run()};
+  function run(){HL=new Set();let code,out=[],nt;
+   if(m==='v'){const c=$('xc').value,j=COLS.indexOf(c[0]),r=+c.slice(1);HL.add(c);code=pre+`cell = sheet_obj["${c}"]\nprint(cell.value)`;out=[String(D[r-1][j])];nt=`sheet_obj["${c}"] تعطينا الخلية، وسمة value تعطينا قيمتها.`}
+   else if(m==='r'||m==='c'){let a=+$('x1').value,b=+$('x2').value;if(b<a){[a,b]=[b,a]}
+     if(m==='r'){code=pre+`rows = sheet_obj.iter_rows(min_row=${a}, max_row=${b}, min_col=1, max_col=4)\nfor row in rows:\n    for cell in row:\n        print(cell.value, end=" ")\n    print(" ")`;for(let r=a;r<=b;r++){out.push(D[r-1].join(' '));COLS.forEach(c=>HL.add(c+r))}nt=`iter_rows مرّت على الصفوف من ${a} إلى ${b}، والحلقة الداخلية مرّت على خلايا كل صف.`}
+     else{code=pre+`cols = sheet_obj.iter_cols(min_col=${a}, max_col=${b}, min_row=3, max_row=8)\nfor col in cols:\n    for cell in col:\n        print(cell.value, end=" ")\n    print(" ")`;for(let c=a;c<=b;c++){out.push(D.slice(2).map(r=>r[c-1]).join(' '));for(let r=3;r<=8;r++)HL.add(COLS[c-1]+r)}nt=`iter_cols مرّت على الأعمدة من ${a} إلى ${b}، والحلقة الداخلية مرّت على خلايا كل عمود.`}}
+   else{code=pre+'print("إجمالي الصفوف:", sheet_obj.max_row)\nprint("إجمالي الأعمدة:", sheet_obj.max_column)';out=['إجمالي الصفوف: 8','إجمالي الأعمدة: 4'];nt='max_row عدد الصفوف، وmax_column عدد الأعمدة في الورقة.'}
+   tbl();$('lc').innerHTML=codeHTML(code);$('lo').innerHTML=out.map(o=>`<span class="ol">${esc(o)}</span>`).join('');$('xN').textContent='✔ '+nt}
+  document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{m=b.dataset.x;document.querySelectorAll('[data-x]').forEach(x=>x.classList.toggle('on',x===b));tone([[600,.05]]);inp()});inp()}}
+];
+
+
+// البداية
+cur=0;drawHome();loadBoard();say('أهلًا يا محققة! اكتبي اسمكِ لندخل المختبر 🔍');
+if(DB.last&&DB.p[DB.last])$('nm').value=DB.p[DB.last].login||DB.p[DB.last].name;showNames();openM('mName');
+}
+
+</script>
+</body>
+</html>
